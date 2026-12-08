@@ -9,7 +9,7 @@ export default async function ({ G, test, assert }) {
   test("una cuenta sin datos: Objetivos, Ritual, Diario y Amigos; lo demás espera en Descubrir", () => {
     const S = viejo();
     assert.equal(JSON.stringify(tuyas(S)), JSON.stringify(["metas", "ritual", "diario", "amigos"]));
-    assert.equal(desc(S).length, 8, "Calendario vive dentro del Diario y Aprendizajes es un tipo de lista");
+    assert.equal(desc(S).length, 9, "Calendario vive dentro del Diario, Aprendizajes es un tipo de lista y llega Memoria de elefante");
     assert.ok(desc(S).includes("finanzas") && desc(S).includes("tendencias") && !desc(S).includes("calendario"));
   });
 

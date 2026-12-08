@@ -25,6 +25,7 @@ const ROUTES = [
   { id: "relaciones", mas: true, label: "Relaciones", icon: "👥", render: renderRelaciones, subtitle: "Cumpleaños y con quién no hablas hace rato." },
   { id: "listas", mas: true, label: "Listas", icon: "🧾", render: renderListas, subtitle: "Compras, películas, viajes y más." },
   { id: "aprendizajes", pie: true, label: "Aprendizajes", icon: "🧠", render: renderAprendizajes, subtitle: "Temas profesionales y de interés." },
+  { id: "memoria", mas: true, label: "Memoria de elefante", icon: "🐘", render: renderMemoria, subtitle: "Un dato curioso cada día, de la mano de tu elefante." },
   { id: "notas", mas: true, label: "Notas", icon: "📝", render: renderNotas, subtitle: "Tus ideas como post-its, con #etiquetas." },
   { id: "recompensas", pie: true, label: "Recompensas", icon: "🏆", render: renderRecompensas, subtitle: "Tu rango, tus estrellas y la Tienda." },
   { id: "cuarto", pie: true, lugar: true, label: "Tu casa", icon: "🏠", render: renderCuarto, subtitle: "Tu elefante en su casa, a pantalla completa." },
@@ -175,7 +176,7 @@ function procesarAtajo() {
 }
 
 /* -------- Introducción (recorrido) para usuarios nuevos; se puede volver a ver -------- */
-const INTRO_VERSION = 84;          // sube cuando haya novedades que mostrar a usuarios existentes (ver NOVEDADES)
+const INTRO_VERSION = 85;          // sube cuando haya novedades que mostrar a usuarios existentes (ver NOVEDADES)
 let ONB_STEP = 0;
 let ONB_MODE = "nuevo";           // nuevo (termina en el formulario) | repetir (termina en "Listo")
 let ONB_ACTIVE = false;
@@ -563,6 +564,11 @@ const NOVEDADES = {
   ],
   69: [
     ["🦉", "El colegio en invierno", "Una biblioteca nueva en la Tienda: un colegio de magia con nieve en las ventanas y la chimenea encendida. Un búho con bufanda trae cada libro que terminas y, en tu meta, se encienden las luces y el pino."],
+  ],
+  85: [
+    ["🐘", "Memoria de elefante", "Al abrir tu día, tu elefante te cuenta un dato curioso: de elefantes, animales, el espacio, el planeta, historia, inteligencia artificial, tecnología, cultura, tu cuerpo, tu mente, la plata, las palabras, el clima y Chile. De lunes a viernes, una serie de 5 datos sobre un mismo tema."],
+    ["❓", "¿Verdadero o falso?", "Los martes y jueves, a veces, una pregunta en vez del dato. Algunos datos traen «Pruébalo hoy» con algo para hacer ahí mismo, y otros se conectan con lo tuyo (tu agua, tus hábitos, tu libro)."],
+    ["⭐", "Tu memoria", "Toca «Guardar en tu memoria» en los que te gusten y vuelve a ellos en Más › Memoria de elefante, donde también eliges los temas. Leer no da estrellas: da medallas, «Curioso» y «Memoria de elefante»."],
   ],
   84: [
     ["💳", "Tus deudas, de a una", "En Finanzas, anota cada deuda en 20 segundos: cuánto debes, la cuota si quieres y si su interés es alto, medio, bajo o sin interés. Rumbo te dice por cuál partir (bola de nieve: la más chica primero; avalancha: la de interés más alto) y cuándo quedarías libre según lo que puedes abonar al mes."],
@@ -1247,8 +1253,9 @@ function onClick(e) {
   if (a.startsWith("bib-") && typeof bibAccion === "function") { bibAccion(a, d, el); return; }   // 📚 la biblioteca (biblioteca.js)
   if (a.startsWith("zona-")) { zonaAccion(a, d); return; }         // 🔒 zona sensible: borrar con seguro (zona.js)
   if (a.startsWith("elenota-")) { notaElefanteAccion(a, d); return; }   // 🐘 el diario del elefante (nota-elefante.js)
-  if (a.startsWith("alc-")) { alcAccion(a, d, el); return; }
-  if (a.startsWith("deu-")) { deuAccion(a, d); return; }       // 💳 tus deudas (deudas.js)       // 🐷 tus alcancías (alcancias.js)
+  if (a.startsWith("alc-")) { alcAccion(a, d, el); return; }       // 🐷 tus alcancías (alcancias.js)
+  if (a.startsWith("deu-")) { deuAccion(a, d); return; }       // 💳 tus deudas (deudas.js)
+  if (a.startsWith("mem-")) { memAccion(a, d, el); return; }   // 🐘 Memoria de elefante (memoria.js)
   if (a.startsWith("des-")) { deseosAccion(a, d); return; }        // 💎 tus deseos (deseos.js)
   if (a.startsWith("jar-")) { jardinAccion(a, d, el); return; }    // 🌱 tu jardín (jardin.js)
   if (a.startsWith("dsc-")) { descansoAccion(a, d, el); return; }   // 🛋 días de descanso y vacaciones (descansos.js)
@@ -2308,6 +2315,7 @@ function renderInicio() {
   ${typeof tuAnioInicioHtml === "function" ? tuAnioInicioHtml() : ""}
   <div data-tour="dia">${renderDayHero()}</div>
   ${renderMisionCard()}
+  ${typeof memoriaInicioHtml === "function" ? memoriaInicioHtml() : ""}
   ${plHoyHtml()}${plDespuesInicioHtml()}${amigosCumplesHoyHtml()}
   ${(h => h ? `<div style="margin-bottom:20px">${h}</div>` : "")(renderGcalHoy())}
   <div class="grid grid-${Math.min(3, 2 + (metasMes.length ? 1 : 0) + (aguaCard ? 1 : 0))} inicio-main">

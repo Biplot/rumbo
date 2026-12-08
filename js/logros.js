@@ -120,6 +120,7 @@ const SERIES = [
   { id: "ahorrador", icon: "🐷", nombre: "Ahorrador Constante", desc: n => `${n} meses cumpliendo tu meta de ahorro`, metrica: lg_mesesAhorro, niveles: [[3, 100], [6, 250], [12, 600]] },
   { id: "biblioteca", icon: "📚", nombre: "Biblioteca", desc: n => `Termina ${n} libros`, metrica: lg_libros, niveles: [[6, 80], [12, 200], [24, 500]] },
   { id: "libro-mes", icon: "📖", nombre: "Un libro al mes", desc: n => `Termina al menos un libro al mes, ${n} meses seguidos`, metrica: lg_librosMes, niveles: [[3, 60], [6, 150], [12, 400]] },
+  { id: "curioso", icon: "💡", nombre: "Curioso", desc: n => `Lee el dato del día de tu elefante ${n} días`, metrica: s => typeof memoriaDias === "function" ? memoriaDias(s) : 0, niveles: [[10, 40], [50, 120], [150, 300]] },   // v157 · Memoria de elefante
   { id: "enfocado", icon: "⏱️", nombre: "Enfocado", desc: n => `Completa ${n} sesiones del modo enfoque`, metrica: s => typeof sesionesCompletas === "function" ? sesionesCompletas(s) : 0, niveles: [[10, 60], [50, 150], [200, 400]] },
 ];
 /* La insignia de bronce de Elefante Domado es la de siempre (id "elefante-domado") */
@@ -141,6 +142,7 @@ const LOGROS = [
   { id: "embajador", icon: "📤", nombre: "Embajador", desc: "Comparte tu mes o tu álbum 3 veces", reward: 100, check: s => lg_compartidos(s) >= 3 },
   { id: "en-equipo", icon: "🤝", nombre: "En Equipo", desc: "Logra un objetivo en conjunto con tus amigos", reward: 150, check: s => lg_juntos(s) >= 1 },
   { id: "primera-alcancia", icon: "🐷", nombre: "Primera alcancía", desc: "Llena tu primera alcancía en Finanzas", reward: 60, check: s => typeof alcCumplidas === "function" && alcCumplidas(s) >= 1 },
+  { id: "memoria-elefante", icon: "🐘", nombre: "Memoria de elefante", desc: "Guarda 30 datos en tu memoria", reward: 80, check: s => typeof memoriaGuardadas === "function" && memoriaGuardadas(s).length >= 30 },   // v157
   // v156 · tus deudas (deudas.js): saldar la primera y, después, quedar sin ninguna
   // privada: solo en tu vitrina (tus amigos no la ven al visitarte, ni cuenta en tu número público de medallas)
   { id: "deuda-saldada", icon: "💳", nombre: "Primera deuda saldada", desc: "Salda tu primera deuda en Finanzas", reward: 60, privada: true, check: s => typeof deudasSaldadas === "function" && deudasSaldadas(s) >= 1 },

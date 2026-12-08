@@ -155,6 +155,9 @@ function defaultState() {
     // tus deudas (deudas.js, v156): lista: [{ id, nombre, monto, cuota, interes, dia, aviso, creada, saldada, ts, movs: [{ id, tipo, monto, fecha, ts }], b }],
     // borradas: [ids], metodo ("nieve" | "avalancha" | ""), abonoMes, ocultar y ts (de lo general)
     deudas: { lista: [], borradas: [], metodo: "", abonoMes: 0, ocultar: false, ts: 0 },
+    // Memoria de elefante (memoria.js, v157): dias { fecha: id del dato }, guardadas/quitadas { id: ts }, vf { id: respuesta },
+    // off (temas apagados), inicio (la tarjeta en Inicio), oculto (fecha en que la cerraste) y ts
+    memoria: { dias: {}, guardadas: {}, quitadas: {}, vf: {}, off: [], inicio: true, oculto: "", ts: 0 },
     // tu jardín (jardin.js): macetas (los hábitos que elegiste formar, hasta 3), inicio (se ve en Inicio),
     // raices: { idHábito: "YYYY-MM-DD" } (el día que se celebró que echó raíces) y ts (de lo que elegiste). El estilo, en gamif.equipped.jardin
     jardin: { macetas: [], inicio: true, raices: {}, ts: 0 },
@@ -275,6 +278,9 @@ function migrate(s) {
   if (!Array.isArray(s.deseos.borrados)) s.deseos.borrados = [];
   if (!s.deudas || typeof s.deudas !== "object" || !Array.isArray(s.deudas.lista)) s.deudas = { lista: [], borradas: [], metodo: "", abonoMes: 0, ocultar: false, ts: 0 };   // v156 · tus deudas
   if (!Array.isArray(s.deudas.borradas)) s.deudas.borradas = [];
+  if (!s.memoria || typeof s.memoria !== "object") s.memoria = { dias: {}, guardadas: {}, quitadas: {}, vf: {}, off: [], inicio: true, oculto: "", ts: 0 };   // v157 · Memoria de elefante
+  ["dias", "guardadas", "quitadas", "vf"].forEach(k => { if (!s.memoria[k] || typeof s.memoria[k] !== "object" || Array.isArray(s.memoria[k])) s.memoria[k] = {}; });
+  if (!Array.isArray(s.memoria.off)) s.memoria.off = [];
   if (!s.jardin || typeof s.jardin !== "object") s.jardin = { macetas: [], inicio: true, raices: {}, ts: 0 };   // v115 · tu jardín
   if (!Array.isArray(s.jardin.macetas)) s.jardin.macetas = [];
   if (!s.jardin.raices || typeof s.jardin.raices !== "object") s.jardin.raices = {};

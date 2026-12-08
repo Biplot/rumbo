@@ -566,7 +566,7 @@ const NOVEDADES = {
     ["🦉", "El colegio en invierno", "Una biblioteca nueva en la Tienda: un colegio de magia con nieve en las ventanas y la chimenea encendida. Un búho con bufanda trae cada libro que terminas y, en tu meta, se encienden las luces y el pino."],
   ],
   85: [
-    ["🐘", "Memoria de elefante", "Al abrir tu día, tu elefante te cuenta un dato curioso: de elefantes, animales, el espacio, el planeta, historia, inteligencia artificial, tecnología, cultura, tu cuerpo, tu mente, la plata, las palabras, el clima y Chile. De lunes a viernes, una serie de 5 datos sobre un mismo tema."],
+    ["🐘", "Memoria de elefante", "Al abrir tu día, tu elefante te cuenta un dato curioso: de elefantes, animales, el espacio, el planeta, historia, inteligencia artificial, tecnología, cultura, tu cuerpo, tu mente, la plata, las palabras, Chile y la comida. De lunes a viernes, una serie de 5 datos sobre un mismo tema."],
     ["❓", "¿Verdadero o falso?", "Los martes y jueves, a veces, una pregunta en vez del dato. Algunos datos traen «Pruébalo hoy» con algo para hacer ahí mismo, y otros se conectan con lo tuyo (tu agua, tus hábitos, tu libro)."],
     ["⭐", "Tu memoria", "Toca «Guardar en tu memoria» en los que te gusten y vuelve a ellos en Más › Memoria de elefante, donde también eliges los temas. Leer no da estrellas: da medallas, «Curioso» y «Memoria de elefante»."],
   ],

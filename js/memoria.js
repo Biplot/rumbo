@@ -219,7 +219,7 @@ function renderMemoria() {
     <div class="mem-temas__l">${MEMORIA_TEMAS.map(t => `<label class="mem-tema-sw"><input type="checkbox" data-action="mem-tema" data-v="${t.id}" ${off.has(t.id) ? "" : "checked"}><span class="mem-punto" style="background:${t.c}"></span>${escapeHtml(t.n)}</label>`).join("")}</div>
     <label class="mem-tema-sw mt-16"><input type="checkbox" data-action="mem-inicio" ${M.inicio === false ? "" : "checked"}>Mostrar el dato del día en Inicio</label>
   </details>
-  <p class="text-xs muted mt-16">Los datos los escriben y revisan personas, cada uno con su fuente; no se generan con inteligencia artificial en el momento. Un dato no se repite en el año. Si ves un error, cuéntanos.</p>`;
+  <p class="text-xs muted mt-16">Cada dato trae su fuente y está escrito de antemano: no se genera en el momento. Un dato no se repite en el año. Si ves un error, cuéntanos.</p>`;
 }
 
 /* -------- Las acciones (app.js las manda aquí) -------- */

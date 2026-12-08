@@ -176,7 +176,7 @@ function procesarAtajo() {
 }
 
 /* -------- Introducción (recorrido) para usuarios nuevos; se puede volver a ver -------- */
-const INTRO_VERSION = 85;          // sube cuando haya novedades que mostrar a usuarios existentes (ver NOVEDADES)
+const INTRO_VERSION = 86;          // sube cuando haya novedades que mostrar a usuarios existentes (ver NOVEDADES)
 let ONB_STEP = 0;
 let ONB_MODE = "nuevo";           // nuevo (termina en el formulario) | repetir (termina en "Listo")
 let ONB_ACTIVE = false;
@@ -564,6 +564,11 @@ const NOVEDADES = {
   ],
   69: [
     ["🦉", "El colegio en invierno", "Una biblioteca nueva en la Tienda: un colegio de magia con nieve en las ventanas y la chimenea encendida. Un búho con bufanda trae cada libro que terminas y, en tu meta, se encienden las luces y el pino."],
+  ],
+  86: [
+    ["🐘", "Tito te lo cuenta", "Al abrir tu día, tu elefante te avisa: «tiene un dato del espacio para ti». Lo abres con «Cuéntame». Después, dile si lo sabías («🤯 ¡No lo sabía!» o «😌 Ya lo sabía») y él te dice cuántas cosas nuevas llevas este año. Cada dato trae su emoji."],
+    ["🗓️", "La semana en 5 pasos", "De lunes a viernes, 5 datos sobre un mismo tema; los martes y jueves, una pregunta de ese tema. Si te faltó un día, tócalo en Memoria de elefante y ponte al día. Con los cinco, «¡Serie completa!». ¿No te tinca el tema? El lunes, «Prefiero otro tema»."],
+    ["📚", "Tu álbum", "Lo que tu elefante te cuenta se va juntando en estantes, uno por tema. Toca uno para ver sus datos, o «★ Guardados» para tus favoritos. Los temas se eligen en «Tus temas», y si algo de un dato no cuadra, avísalo ahí mismo."],
   ],
   85: [
     ["🐘", "Memoria de elefante", "Al abrir tu día, tu elefante te cuenta un dato curioso: de elefantes, animales, el espacio, el planeta, historia, inteligencia artificial, tecnología, cultura, tu cuerpo, tu mente, la plata, las palabras, Chile y la comida. De lunes a viernes, una serie de 5 datos sobre un mismo tema."],

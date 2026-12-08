@@ -1,6 +1,7 @@
-/* Tests de Memoria de elefante (memoria.js + store.js, v157): la biblioteca, qué toca cada día (serie de la semana,
-   «¿Verdadero o falso?» martes y jueves, mezcla el fin de semana), que no se repita en el año, los temas apagados,
-   guardar, «por qué te importa» con tus números y la fusión entre equipos */
+/* Tests de Memoria de elefante (memoria.js + store.js, v157 y v159): la biblioteca, qué toca cada día (serie de la
+   semana, «¿Verdadero o falso?» del mismo tema martes y jueves, mezcla el fin de semana), que no se repita en el año, los
+   temas apagados, guardar, «por qué te importa» con tus números, «Cuéntame» y las reacciones, ponerse al día, otro
+   tema el lunes y la fusión entre equipos */
 import fs from "node:fs";
 export default async function ({ G, test, assert, clone }) {
   console.log("\nMemoria de elefante");
@@ -11,8 +12,11 @@ export default async function ({ G, test, assert, clone }) {
   usar(lib);
   const nuevo = () => migrate(defaultState());
 
-  test("la biblioteca: 364 datos (26 por tema en 14 temas), 44 de verdadero o falso, cada uno con su fuente y sin ids repetidos", () => {
-    assert.equal(lib.datos.length, 364); assert.equal(lib.vf.length, 44);
+  test("la biblioteca: 364 datos (26 por tema en 14 temas, cada uno con su emoji, distinto dentro del tema), 112 de verdadero o falso (8 por tema), con su fuente y sin ids repetidos", () => {
+    assert.equal(lib.datos.length, 364); assert.equal(lib.vf.length, 112);
+    const vfPor = {}; lib.vf.forEach(v => { vfPor[v.tema] = (vfPor[v.tema] || 0) + 1; });
+    TEMAS.forEach(t => assert.equal(vfPor[t.id], 8, "V o F de " + t.id));
+    TEMAS.forEach(t => { const e = lib.datos.filter(d => d.tema === t.id).map(d => d.e); assert.ok(e.every(Boolean), "emoji en " + t.id); assert.equal(new Set(e).size, 26, "emojis repetidos en " + t.id); });
     const por = {}; lib.datos.forEach(d => { por[d.tema] = (por[d.tema] || 0) + 1; });
     assert.equal(TEMAS.length, 14);
     TEMAS.forEach(t => assert.equal(por[t.id], 26, t.id));
@@ -75,5 +79,57 @@ export default async function ({ G, test, assert, clone }) {
     assert.equal(m.guardadas.es04, 10); assert.equal(m.quitadas.es04, 20);
     assert.equal(m.vf.vf01, false);
     assert.ok(G("mergeStates")(clone(a), clone(b)).memoria.dias["2026-12-02"]);
+  });
+
+  test("«Cuéntame»: antes de abrirlo no queda anotado; al abrirlo, sí (cuenta para «Curioso»)", () => {
+    const S = nuevo(), f = "2026-12-09", x = elegir(S, f);
+    assert.ok(x && !S.memoria.dias[f], "elegir no anota");
+    assert.equal(elegir(S, f).id, x.id, "el mismo día, el mismo dato aunque no lo abras");
+    assert.equal(hoy(S, f).id, x.id); assert.equal(S.memoria.dias[f], x.id); assert.equal(dias(S), 1);
+  });
+
+  test("reacciones por día: se cuentan las cosas nuevas del año", () => {
+    const S = nuevo(), cuenta = G("memoriaReacciones");
+    S.memoria.reac = { "2026-12-01": "no", "2026-12-02": "no", "2026-12-03": "ya", "2025-12-30": "no" };
+    assert.equal(cuenta(S, "2026-12-09", "no"), 2); assert.equal(cuenta(S, "2026-12-09", "ya"), 1);
+    assert.equal(cuenta(S, "2027-01-02", "no"), 0, "el año nuevo parte de cero");
+  });
+
+  test("la semana en 5 pasos: lo visto, hoy, lo que falta y ponerse al día sin repetir", () => {
+    const S = nuevo(), serie = G("memoriaSerie");
+    hoy(S, "2026-12-07"); hoy(S, "2026-12-09");
+    let s = serie(S, "2026-12-10");
+    assert.equal(s.dias.map(d => d.estado).join(), "si,falta,si,hoy,luego"); assert.equal(s.n, 2);
+    const martes = hoy(S, "2026-12-08");   // ponerse al día con el martes (ya se vio el miércoles)
+    assert.ok(martes.a != null && martes.tema === s.tema, "el martes que faltó es un V o F del tema");
+    assert.ok(![S.memoria.dias["2026-12-07"], S.memoria.dias["2026-12-09"]].includes(martes.id));
+    hoy(S, "2026-12-10"); hoy(S, "2026-12-11");
+    s = serie(S, "2026-12-12"); assert.equal(s.n, 5, "el sábado se ve la semana completa"); assert.ok(G("memoriaSerieCompleta")(S, "2026-12-11"));
+    const ids = Object.values(S.memoria.dias); assert.equal(new Set(ids).size, ids.length);
+  });
+
+  test("el lunes, «Prefiero otro tema» cambia el de esta semana (y solo esta)", () => {
+    const S = nuevo(), lunes = "2026-12-07", antes = temaSemana(S, lunes), sig = temaSemana(S, "2026-12-14");
+    S.memoria.saltos[lunes] = 1;
+    assert.notEqual(temaSemana(S, lunes), antes); assert.equal(temaSemana(S, "2026-12-09"), temaSemana(S, lunes));
+    assert.equal(elegir(S, lunes).tema, temaSemana(S, lunes));
+    assert.equal(temaSemana(S, "2026-12-14"), sig, "la semana siguiente sigue como estaba");
+  });
+
+  test("un año de martes y jueves: siempre un V o F del tema de la semana mientras queden", () => {
+    const S = nuevo(); let vf = 0;
+    for (let k = 0; k < 364; k++) { const f = new Date(2027, 0, 4 + k, 12).toISOString().slice(0, 10), x = hoy(S, f);
+      if (esVF(f)) { assert.equal(x.tema, temaSemana(S, f), "tema " + f); if (x.a != null) vf++; } }
+    assert.ok(vf >= 100, "V o F en el año: " + vf);
+  });
+
+  test("dos equipos (v159): reacciones (gana «no», igual en los dos), avisos de error y temas saltados", () => {
+    const a = nuevo(), b = clone(a);
+    a.memoria.reac["2026-12-01"] = "ya"; b.memoria.reac["2026-12-01"] = "no"; b.memoria.reac["2026-12-02"] = "ya";
+    a.memoria.reportes.el01 = 5; b.memoria.reportes.es04 = 7; a.memoria.saltos["2026-12-07"] = 1; b.memoria.saltos["2026-12-07"] = 2;
+    const m = merge(clone(a.memoria), clone(b.memoria)), m2 = merge(clone(b.memoria), clone(a.memoria));
+    assert.equal(m.reac["2026-12-01"], "no"); assert.equal(m2.reac["2026-12-01"], "no"); assert.equal(m.reac["2026-12-02"], "ya");
+    assert.equal(m.reportes.el01, 5); assert.equal(m.reportes.es04, 7); assert.equal(m.saltos["2026-12-07"], 2);
+    assert.ok(migrate({ memoria: { dias: {} } }).memoria.reac, "migrate agrega reac, reportes y saltos");
   });
 }

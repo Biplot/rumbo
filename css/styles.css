@@ -4442,3 +4442,63 @@ html[data-theme^="ruta"] .mas-mod.mas-mod--desc { background: transparent; borde
 .mem-temas__l { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 6px 14px; margin-top: 10px; }
 .mem-tema-sw { display: flex; align-items: center; gap: 8px; font-size: 14.5px; cursor: pointer; }
 @media (max-width: 640px) { .mem-hoy { grid-template-columns: minmax(0, 1fr); } .mem-hoy__ele svg { max-width: 180px; } }
+/* v159 · Memoria de elefante, más viva (memoria.js): Tito te lo cuenta, la semana en 5 pasos y tu álbum */
+.mem-ficha__cab { display: flex; align-items: center; gap: 10px; }
+.mem-emo { font-size: 30px; line-height: 1; flex: none; }
+.mem-ficha.is-grande .mem-emo { font-size: 40px; }
+.mem-emo.is-chico { font-size: 20px; }
+.mem-reac { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mem-reac .btn { white-space: normal; }
+.mem-resp { margin: 0; font-size: 14.5px; font-weight: 700; }
+.mem-reporte { justify-self: start; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 12.5px; color: var(--text-muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.mem-reporte:disabled { text-decoration: none; cursor: default; }
+.mem-card.is-aviso { gap: 12px; }
+.mem-aviso__serie { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.mem-pasos { display: inline-flex; gap: 4px; }
+.mem-pasos i { width: 20px; height: 7px; border-radius: 99px; background: var(--line); }
+.mem-pasos i.is-si { background: var(--cian); }
+.mem-pasos i.is-hoy { background: var(--coral-btn, #F4AE3D); }
+.mem-intro { margin: 0; font-size: 14px; color: var(--text-soft); }
+.mem-cuentame { justify-self: start; min-width: 160px; }
+.mem-aviso { align-content: center; }
+.mem-completa { display: grid; gap: 8px; background: var(--cian-soft); border-radius: 16px; padding: 12px 14px; }
+.mem-completa__t { display: flex; align-items: center; gap: 10px; font-size: 14.5px; }
+.mem-recap { display: grid; }
+.mem-recap div { display: flex; gap: 8px; font-size: 13.5px; line-height: 1.35; padding: 6px 0; border-top: 1px solid var(--line); }
+.mem-recap div:first-child { border-top: 0; }
+.mem-dias { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.mem-dia { display: grid; justify-items: center; gap: 2px; padding: 8px 2px 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 11.5px; font-weight: 700; color: var(--text-muted); cursor: pointer; }
+.mem-dia span { font-size: 22px; line-height: 1.1; min-height: 24px; }
+.mem-dia.is-si { background: var(--cian-soft); border-color: transparent; color: var(--text); }
+.mem-dia.is-hoy { border: 2px solid var(--coral-btn, #F4AE3D); color: var(--text); }
+.mem-dia.is-falta { border-style: dashed; }
+.mem-dia.is-falta span, .mem-dia.is-hoy span { font-size: 18px; color: var(--text-muted); }
+.mem-dia.is-luego { opacity: .55; cursor: default; }
+.mem-dia.is-sel { outline: 2px solid var(--cian); outline-offset: 1px; }
+.mem-semana__dato { margin-top: 12px; display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+.mem-album .card__head { align-items: center; }
+.mem-chips { flex-wrap: nowrap; overflow-x: auto; margin: 10px 0 12px; padding-bottom: 2px; scrollbar-width: none; }
+.mem-chips::-webkit-scrollbar { display: none; }
+.mem-chips .chip { flex: none; }
+.mem-estantes { display: grid; gap: 12px 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.mem-estante { display: grid; gap: 5px; text-align: left; background: none; border: 0; padding: 6px; margin: -6px; border-radius: 10px; font: inherit; color: inherit; width: calc(100% + 12px); }
+button.mem-estante { cursor: pointer; }
+button.mem-estante:hover { background: var(--surface-2); }
+.mem-estante__t { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; }
+.mem-estante__t span:last-child { color: var(--text-muted); font-weight: 600; white-space: nowrap; }
+.mem-slots { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 3px; }
+.mem-slots i { aspect-ratio: 1; border-radius: 3px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+.mem-faltan { margin: 14px 0 0; line-height: 1.7; }
+.mem-faltan .btn-link { font-weight: 600; }
+.mem-slots i.is-v { background: var(--c); box-shadow: none; }
+.mem-slots i.is-g { background: var(--c); box-shadow: inset 0 0 0 2px var(--coral-btn, #F4AE3D); }
+.mem-fila { align-items: center; }
+.mem-fila__b { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 10px; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) {
+  .mem-cara.is-late { animation: memLate 1.8s ease-in-out 3; }
+  .is-salta { animation: memSalta .7s cubic-bezier(.3, 1.6, .5, 1); }
+  .mem-ficha.is-abre, .mem-resp.is-abre { animation: memAbre .45s cubic-bezier(.2, 1.2, .4, 1) both; }
+}
+@keyframes memLate { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes memSalta { 0% { transform: none; } 35% { transform: translateY(-12px) rotate(-6deg); } 70% { transform: translateY(2px); } 100% { transform: none; } }
+@keyframes memAbre { from { transform: scale(.94) translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }

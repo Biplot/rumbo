@@ -14,7 +14,7 @@ const CIELO_FAMILIAS = [
   { id: "hitos", n: "Grandes hitos", fig: "La Brújula", ic: "brujula", ids: ["explorador", "estratega", "cuatro-semanas", "trimestre-rumbo", "mes-perfecto", "anio-rumbo"] },
   { id: "foco", n: "Tareas y foco", fig: "El Elefante", ic: "elefante", ids: ["cazador-sapos", "elefante-domado", "elefante-domado-p", "elefante-domado-o", "delegador-b", "delegador-p", "delegador-o", "soltar", "bandeja-cero", "capacidad-real", "enfocado-b", "enfocado-p", "enfocado-o"] },
   { id: "rituales", n: "Rituales", fig: "El Sol", ic: "sol", ids: ["madrugador", "alba-b", "alba-p", "alba-o", "noche-serena-b", "noche-serena-p", "noche-serena-o", "semana-redonda", "mes-redondo", "salvavidas"] },
-  { id: "habitos", n: "Hábitos", fig: "La Columna", ic: "brote", ids: ["centurion", "semana-perfecta", "guerrero", "todo-verde", "habito-hierro", "libre"] },
+  { id: "habitos", n: "Hábitos", fig: "La Columna", ic: "brote", ids: ["centurion", "semana-perfecta", "guerrero", "todo-verde", "habito-hierro", "libre", "curioso-b", "curioso-p", "curioso-o", "memoria-elefante"] },
   { id: "vida", n: "Tu vida", fig: "La Medalla", ic: "medalla", ids: ["primer-peso", "medio-camino", "ahorrador-b", "ahorrador-p", "ahorrador-o", "meta-anual", "pagina-uno", "devorador", "biblioteca-b", "biblioteca-p", "biblioteca-o", "peso-pluma", "buen-amigo", "embajador", "en-equipo", "primera-alcancia", "libro-mes-b", "libro-mes-p", "libro-mes-o", "el-ladrillo", "deuda-saldada", "sin-deudas"] },
   { id: "secretas", n: "Secretas", fig: "", ic: "?", ids: ["buho", "aniversario", "anio-nuevo", "remontada"] },
 ];
@@ -22,7 +22,7 @@ const CIELO_FAMILIAS = [
 const CIELO_ICONOS = {
   "semana-redonda": "calendario", "mes-redondo": "calendario", salvavidas: "rayo", guerrero: "pesa",
   "primer-peso": "moneda", "medio-camino": "moneda", "meta-anual": "moneda", "pagina-uno": "libro", devorador: "libro",
-  "peso-pluma": "pluma", "buen-amigo": "corazon", embajador: "flecha", "en-equipo": "equipo", "primera-alcancia": "moneda", "deuda-saldada": "moneda", "sin-deudas": "pluma",
+  "peso-pluma": "pluma", "buen-amigo": "corazon", embajador: "flecha", "en-equipo": "equipo", "primera-alcancia": "moneda", "deuda-saldada": "moneda", "sin-deudas": "pluma", "memoria-elefante": "elefante", curioso: "libro",
   buho: "buho", aniversario: "torta", "anio-nuevo": "fuegos", remontada: "vuelta",
   enfocado: "reloj", "noche-serena": "luna", ahorrador: "moneda", biblioteca: "libro", "libro-mes": "libro", "el-ladrillo": "libro",
 };
@@ -80,7 +80,7 @@ const CIELO_AVANCE = {
   "medio-camino": [cieloPctMeta, 50, "%"],
   "meta-anual": [cieloPctMeta, 100, "%"],
 };
-const CIELO_UNIDADES = { alba: "veces", "noche-serena": "veces", delegador: "tareas delegadas", "elefante-domado": "tareas domadas", ahorrador: "meses", biblioteca: "libros", "libro-mes": "meses seguidos", enfocado: "sesiones" };
+const CIELO_UNIDADES = { alba: "veces", "noche-serena": "veces", delegador: "tareas delegadas", "elefante-domado": "tareas domadas", ahorrador: "meses", biblioteca: "libros", "libro-mes": "meses seguidos", enfocado: "sesiones", curioso: "días con dato" };
 function cieloAvance(b, s) {
   let v, meta, u;
   try {

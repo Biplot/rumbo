@@ -1246,6 +1246,19 @@ function deudasMerge(l, s) {
   return { lista: [...map.values()].sort((x, y) => (x.creada || 0) - (y.creada || 0)), borradas, metodo: nuevo.metodo === "avalancha" ? "avalancha" : nuevo.metodo === "nieve" ? "nieve" : "",
     abonoMes: Math.max(0, +nuevo.abonoMes || 0), ocultar: !!nuevo.ocultar, ts: Math.max(l.ts || 0, s.ts || 0) };
 }
+/* Memoria de elefante en dos equipos (v157): los días con dato se juntan (si un día quedó con dos datos distintos, el
+   de id menor, igual en los dos); guardar y quitar, por id y del más nuevo; las respuestas de «¿Verdadero o falso?»,
+   la primera; los temas apagados, la tarjeta en Inicio y la de hoy oculta, de lo general más nuevo */
+function memoriaMerge(l, s) {
+  l = l || {}; s = s || {};
+  const dias = Object.assign({}, s.dias || {});
+  Object.entries(l.dias || {}).forEach(([f, id]) => { if (!dias[f] || String(id) < String(dias[f])) dias[f] = id; });
+  const maxPor = k => { const o = {}; [s[k] || {}, l[k] || {}].forEach(m => Object.entries(m).forEach(([id, t]) => { o[id] = Math.max(+o[id] || 0, +t || 0); })); return o; };
+  const vf = Object.assign({}, l.vf || {}, s.vf || {});
+  const nuevo = (l.ts || 0) >= (s.ts || 0) ? l : s;
+  return { dias, guardadas: maxPor("guardadas"), quitadas: maxPor("quitadas"), vf, off: Array.isArray(nuevo.off) ? nuevo.off.slice() : [], inicio: nuevo.inicio !== false,
+    oculto: String(nuevo.oculto || ""), ts: Math.max(l.ts || 0, s.ts || 0) };
+}
 /* El jardín en dos equipos: las macetas y si se ve en Inicio, de lo elegido más nuevo; los trasplantes celebrados se juntan */
 function jardinMerge(l, s) {
   l = l || {}; s = s || {};
@@ -1381,6 +1394,7 @@ function mergeStates(server, local) {
   if (local.alcancias || server.alcancias) out.alcancias = alcMerge(local.alcancias, server.alcancias);
   if (local.deseos || server.deseos) out.deseos = deseosMerge(local.deseos, server.deseos);
   if (local.deudas || server.deudas) out.deudas = deudasMerge(local.deudas, server.deudas);
+  if (local.memoria || server.memoria) out.memoria = memoriaMerge(local.memoria, server.memoria);
   if (local.jardin || server.jardin) out.jardin = jardinMerge(local.jardin, server.jardin);
   if (local.biblio || server.biblio) out.biblio = JSON.parse(JSON.stringify(server.biblio && (!local.biblio || (server.biblio.ts || 0) > (local.biblio.ts || 0)) ? server.biblio : local.biblio));   // 📚 la repisa: el ajuste más nuevo
 

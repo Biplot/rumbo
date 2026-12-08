@@ -9,7 +9,7 @@
    ============================================================ */
 
 const SECC_FIJAS = ["metas", "ritual", "diario"];
-const SECC_MAS = ["tendencias", "finanzas", "salud", "rueda", "lecturas", "relaciones", "listas", "notas"];   // v154: Calendario vive en el Diario y Aprendizajes es un tipo de lista
+const SECC_MAS = ["memoria", "tendencias", "finanzas", "salud", "rueda", "lecturas", "relaciones", "listas", "notas"];   // v154: Calendario vive en el Diario y Aprendizajes es un tipo de lista
 const SECC_TODAS = SECC_FIJAS.concat(["amigos"], SECC_MAS);   // las de Más, en el orden de siempre
 
 function seccMenu(S) {
@@ -52,6 +52,8 @@ function seccionConDatos(id, S) {
     if (id === "aprendizajes") return seccVivos(S.aprendizajes).length > 0;
     if (id === "notas") return seccVivos(S.postits).length > 0 || (S.notas || []).some(c => c && seccVivos(c.notas || c.items).length > 0);
     if (id === "calendario") return Object.values(S.eventos || {}).some(l => Array.isArray(l) ? l.length > 0 : !!l) || !!((S.settings || {}).gcal || {}).conectado;
+    // Memoria de elefante: con un dato guardado, o al tercer día con dato (v157)
+    if (id === "memoria") { const M = S.memoria || {}, g = M.guardadas || {}, q = M.quitadas || {}; return Object.keys(g).some(k => (+g[k] || 0) > (+q[k] || 0)) || Object.keys(M.dias || {}).length >= 3; }
     // Tendencias no guarda nada propio: aparece cuando ya hay qué mostrar (una semana de días cerrados)
     if (id === "tendencias") return Object.values((S.ritual || {}).dias || {}).filter(r => r && r.cerrado).length >= 7;
   } catch (e) { return false; }

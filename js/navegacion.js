@@ -27,6 +27,7 @@ const ICONOS_LINEA = {
   listas: '<path d="M9 7h11M9 12h11M9 17h11"/><circle cx="5" cy="7" r=".8"/><circle cx="5" cy="12" r=".8"/><circle cx="5" cy="17" r=".8"/>',
   aprendizajes: '<path d="M3 9l9-4 9 4-9 4z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/>',
   notas: '<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/>',
+  memoria: '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.9 10.6c.6.5.9 1.3.9 2.1V16h6v-.3c0-.8.3-1.6.9-2.1A6 6 0 0 0 12 3z"/>',
   recompensas: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',
   cuenta: '<circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/>',
   norte: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
@@ -115,7 +116,7 @@ function modulosMas() {
 function descubrirHtml() {
   const l = typeof seccionesDescubrir === "function" ? seccionesDescubrir().filter(id => ROUTE_MAP[id]) : [];
   if (!l.length) return "";
-  const corto = t => t.replace("Salud y bienestar", "Salud").replace("Rueda de la vida", "Rueda");
+  const corto = t => t.replace("Salud y bienestar", "Salud").replace("Rueda de la vida", "Rueda").replace("Memoria de elefante", "Memoria");
   return `<div class="sheet__sep"></div>
     <div class="mas-desc__cab"><b>Descubrir</b><span>Aparecen arriba solas cuando guardas algo en ellas</span></div>
     <div class="mas-grid mas-grid--desc">${l.map(id => `<div class="mas-desc-item">
@@ -133,7 +134,7 @@ function openMas() {
   const ov = document.getElementById("masOverlay");
   if (!ov) return;
   const nueva = id => typeof seccionNueva === "function" && seccionNueva(id);
-  const mods = modulosMas().map(r => `<button class="mas-mod${r.id === CURRENT ? " is-active" : ""}${nueva(r.id) ? " is-nuevo" : ""}" data-route="${r.id}">${iconoLinea(r.id, 26)}<span>${r.label.replace("Salud y bienestar", "Salud").replace("Rueda de la vida", "Rueda")}</span>${nueva(r.id) ? `<i class="mas-mod__nuevo">Nuevo</i>` : ""}</button>`).join("");
+  const mods = modulosMas().map(r => `<button class="mas-mod${r.id === CURRENT ? " is-active" : ""}${nueva(r.id) ? " is-nuevo" : ""}" data-route="${r.id}">${iconoLinea(r.id, 26)}<span>${r.label.replace("Salud y bienestar", "Salud").replace("Rueda de la vida", "Rueda").replace("Memoria de elefante", "Memoria")}</span>${nueva(r.id) ? `<i class="mas-mod__nuevo">Nuevo</i>` : ""}</button>`).join("");
   // v154: lo que todavía no es tuyo espera abajo, en «Descubrir» (antes, «Ver todo» la primera semana)
   // En el celular la ayuda «?» de cada pantalla vive aquí (arriba van las puertas a Tu casa y Tu vitrina)
   const ayuda = typeof tourDePantalla === "function" && tourDePantalla(CURRENT)

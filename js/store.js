@@ -1248,16 +1248,20 @@ function deudasMerge(l, s) {
 }
 /* Memoria de elefante en dos equipos (v157): los días con dato se juntan (si un día quedó con dos datos distintos, el
    de id menor, igual en los dos); guardar y quitar, por id y del más nuevo; las respuestas de «¿Verdadero o falso?»,
-   la primera; los temas apagados, la tarjeta en Inicio y la de hoy oculta, de lo general más nuevo */
+   la primera; las reacciones por día (v159: gana «no»), los avisos de error y los temas saltados se juntan; los temas
+   apagados, la tarjeta en Inicio y la de hoy oculta, de lo general más nuevo */
 function memoriaMerge(l, s) {
   l = l || {}; s = s || {};
   const dias = Object.assign({}, s.dias || {});
   Object.entries(l.dias || {}).forEach(([f, id]) => { if (!dias[f] || String(id) < String(dias[f])) dias[f] = id; });
   const maxPor = k => { const o = {}; [s[k] || {}, l[k] || {}].forEach(m => Object.entries(m).forEach(([id, t]) => { o[id] = Math.max(+o[id] || 0, +t || 0); })); return o; };
   const vf = Object.assign({}, l.vf || {}, s.vf || {});
+  // v159 · la reacción de cada día (igual en los dos: gana «no», la más chica), los avisos de error y los temas saltados
+  const reac = Object.assign({}, s.reac || {});
+  Object.entries(l.reac || {}).forEach(([f, r]) => { if (r !== "no" && r !== "ya") return; if (!reac[f] || r < reac[f]) reac[f] = r; });
   const nuevo = (l.ts || 0) >= (s.ts || 0) ? l : s;
-  return { dias, guardadas: maxPor("guardadas"), quitadas: maxPor("quitadas"), vf, off: Array.isArray(nuevo.off) ? nuevo.off.slice() : [], inicio: nuevo.inicio !== false,
-    oculto: String(nuevo.oculto || ""), ts: Math.max(l.ts || 0, s.ts || 0) };
+  return { dias, guardadas: maxPor("guardadas"), quitadas: maxPor("quitadas"), vf, reac, reportes: maxPor("reportes"), saltos: maxPor("saltos"),
+    off: Array.isArray(nuevo.off) ? nuevo.off.slice() : [], inicio: nuevo.inicio !== false, oculto: String(nuevo.oculto || ""), ts: Math.max(l.ts || 0, s.ts || 0) };
 }
 /* El jardín en dos equipos: las macetas y si se ve en Inicio, de lo elegido más nuevo; los trasplantes celebrados se juntan */
 function jardinMerge(l, s) {

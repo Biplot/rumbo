@@ -1,8 +1,8 @@
 /* ============================================================
-   RUMBO · 🐘 Memoria de elefante (v157, más viva en la v159)
+   RUMBO · 🐘 Memoria de elefante (v157, más viva en la v159, con rompecabezas y Videojuegos en la v160)
    Tu elefante te cuenta un dato curioso cada día. Al abrir tu día aparece en Inicio y la sección guarda todo.
    - Los datos (assets/memoria/datos.json, se carga cuando hace falta) están escritos de antemano y revisados,
-     con su fuente y un emoji: 364 (un año, 26 por tema en 14 temas) y 112 «¿Verdadero o falso?» (8 por tema).
+     con su fuente y un emoji: 390 (26 por tema en 15 temas) y 120 «¿Verdadero o falso?» (8 por tema).
      No se generan en el momento.
    - Qué toca cada día (memoriaElegir): de lunes a viernes, la serie de la semana (un tema que rota; el lunes, antes
      de partir, se puede pedir otro: memoria.saltos); martes y jueves, un «¿Verdadero o falso?» del mismo tema mientras
@@ -13,14 +13,18 @@
      cuentan las cosas nuevas del año. Tito salta.
    - La semana en 5 pasos (memoriaSerie): cinco casillas de lunes a viernes con el emoji de cada dato; un día que no
      abriste se puede ver después (hasta el domingo). Con las cinco, «¡Serie completa!».
-   - Tu álbum: un estante de 26 por tema que se llena con lo visto (borde ámbar: guardado); cada dato se abre en una
-     hoja con «¿Algo no cuadra?» (memoria.reportes). Tus temas y el dato en Inicio, en una hoja aparte.
+   - Tu álbum (v160): el cuadro de cada tema, que se arma con las piezas del rompecabezas (rompecabezas.js); al tocar un
+     tema, el cuadro grande, las piezas por poner y sus datos. Cada dato se abre en una hoja con «¿Algo no cuadra?»
+     (memoria.reportes). Tus temas y el dato en Inicio, en una hoja aparte.
+   - Videojuegos (v160), el tema 15: entra a la rotación después de la semana del 7 de diciembre de 2026 (MEMORIA_ANCLA),
+     sin cambiar el tema de esa semana; llega la semana siguiente.
    - Sin estrellas por leer (la curiosidad no se paga): medallas «Curioso» (bronce, plata y oro por días con dato)
      y «Memoria de elefante» (30 guardados).
    Datos: STATE.memoria = { dias: { fecha: id }, guardadas: { id: ts }, quitadas: { id: ts }, vf: { id: respuesta },
-     reac: { fecha: "no" | "ya" }, reportes: { id: ts }, saltos: { lunes: n }, off: [temas], inicio (la tarjeta en
-     Inicio), oculto (fecha en que la cerraste), ts }. Fusión: memoriaMerge (store.js).
-   Pruebas: tests/memoria.test.mjs y tests/e2e/memoria.cjs.
+     reac: { fecha: "no" | "ya" }, reportes: { id: ts }, saltos: { lunes: n }, puestas: { pieza: { t, i } } (el
+     rompecabezas), off: [temas], inicio (la tarjeta en Inicio), oculto (fecha en que la cerraste), ts }.
+     Fusión: memoriaMerge (store.js).
+   Pruebas: tests/memoria.test.mjs, tests/rompecabezas.test.mjs y tests/e2e/memoria.cjs.
    ============================================================ */
 const MEMORIA_TEMAS = [
   { id: "elefantes", n: "Elefantes", d: "de elefantes", c: "#7C91AB" },
@@ -37,7 +41,10 @@ const MEMORIA_TEMAS = [
   { id: "chile", n: "Chile", d: "de Chile", c: "#B23A48" },
   { id: "arte", n: "Arte y cultura", d: "de arte", c: "#D9603B" },
   { id: "comida", n: "Comida", d: "de comida", c: "#6DA34D" },
+  { id: "videojuegos", n: "Videojuegos", d: "de videojuegos", c: "#C2408E" },
 ];
+/* Los temas nuevos entran a la rotación después de la semana ancla, sin cambiar el tema de esa semana */
+const MEMORIA_ANCLA = "2026-12-07", MEMORIA_NUEVOS = ["videojuegos"];
 const MEMORIA_MEDALLA = 30;   // guardados para la medalla «Memoria de elefante»
 const MEMORIA_DIAS = ["lun", "mar", "mié", "jue", "vie"];
 let MEMORIA_LIB = null, MEMORIA_CARGANDO = null;
@@ -47,7 +54,7 @@ function memoriaUsar(lib) { MEMORIA_LIB = lib && Array.isArray(lib.datos) ? lib 
 function memoriaCargar() {
   if (MEMORIA_LIB) return Promise.resolve(MEMORIA_LIB);
   if (MEMORIA_CARGANDO || typeof fetch !== "function") return MEMORIA_CARGANDO || Promise.resolve(null);
-  MEMORIA_CARGANDO = fetch("assets/memoria/datos.json?v=2").then(r => r.ok ? r.json() : null).then(j => memoriaUsar(j)).catch(() => null)
+  MEMORIA_CARGANDO = fetch("assets/memoria/datos.json?v=3").then(r => r.ok ? r.json() : null).then(j => memoriaUsar(j)).catch(() => null)
     .then(lib => { MEMORIA_CARGANDO = null; if (lib && typeof CURRENT !== "undefined" && (CURRENT === "inicio" || CURRENT === "memoria") && typeof rerender === "function") rerender(); return lib; });
   return MEMORIA_CARGANDO;
 }
@@ -57,8 +64,8 @@ function memoriaTextoCorto(x) { if (!x) return ""; if (x.a == null) return x.t; 
 function memoriaEmoji(x) { return !x ? "" : x.a != null ? "❓" : (x.e || "💡"); }   // al pintarlo va con escapeHtml (así no pasa a ícono)
 
 /* -------- Los datos de la persona -------- */
-const MEMORIA_MAPAS = ["dias", "guardadas", "quitadas", "vf", "reac", "reportes", "saltos"];
-function memoriaVacia() { return { dias: {}, guardadas: {}, quitadas: {}, vf: {}, reac: {}, reportes: {}, saltos: {}, off: [], inicio: true, oculto: "", ts: 0 }; }
+const MEMORIA_MAPAS = ["dias", "guardadas", "quitadas", "vf", "reac", "reportes", "saltos", "puestas"];
+function memoriaVacia() { return { dias: {}, guardadas: {}, quitadas: {}, vf: {}, reac: {}, reportes: {}, saltos: {}, puestas: {}, off: [], inicio: true, oculto: "", ts: 0 }; }
 function memoriaDatos(S) {
   S = S || (typeof STATE !== "undefined" ? STATE : null);
   if (!S) return memoriaVacia();
@@ -81,11 +88,19 @@ const memDow = iso => (new Date(iso + "T12:00:00").getDay() + 6) % 7;   // 0 = l
 const memLunes = iso => typeof agLunes === "function" ? agLunes(iso) : iso;
 const memSumar = (iso, n) => typeof agSumar === "function" ? agSumar(iso, n) : iso;
 function memoriaEsVF(iso) { const d = memDow(iso); return d === 1 || d === 3; }   // martes y jueves
-/* El tema de la semana: rota por los temas que ves, una semana cada uno (con «Otro tema», el siguiente) */
+/* El tema de la semana: rota por los temas que ves, una semana cada uno (con «Otro tema», el siguiente).
+   Hasta la semana ancla, entre los temas de siempre; después, los nuevos entran justo tras el tema de la semana ancla
+   (si los apagas, la rotación queda igual que antes) */
+const memSemanaN = lunes => Math.floor(Date.UTC(+lunes.slice(0, 4), +lunes.slice(5, 7) - 1, +lunes.slice(8, 10)) / 6048e5);
+const memMod = (n, m) => ((n % m) + m) % m;
 function memoriaSemanaTema(S, iso) {
-  const on = memoriaTemasOn(S), lunes = memLunes(iso), salto = +memoriaDatos(S).saltos[lunes] || 0;
-  const n = Math.floor(Date.UTC(+lunes.slice(0, 4), +lunes.slice(5, 7) - 1, +lunes.slice(8, 10)) / 6048e5) + salto;
-  return on[((n % on.length) + on.length) % on.length];
+  const on = memoriaTemasOn(S), lunes = memLunes(iso), salto = +memoriaDatos(S).saltos[lunes] || 0, w = memSemanaN(lunes);
+  const viejos = on.filter(t => !MEMORIA_NUEVOS.includes(t)), L0 = viejos.length;
+  if (!L0) return on[memMod(w + salto, on.length)];
+  if (lunes <= MEMORIA_ANCLA) return viejos[memMod(w + salto, L0)];
+  const w0 = memSemanaN(MEMORIA_ANCLA), base = memMod(w0, L0);
+  const ciclo = viejos.slice(0, base + 1).concat(on.filter(t => MEMORIA_NUEVOS.includes(t)), viejos.slice(base + 1));
+  return ciclo[memMod(base + (w - w0) + salto, ciclo.length)];
 }
 function memHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 /* Lo visto en el último año, sin contar ese día (no se repite; incluye los días que viste después, al ponerte al día) */
@@ -235,12 +250,13 @@ function memoriaInicioHtml() {
   if (!MEMORIA_LIB) { memoriaCargar(); return ""; }
   const x = memoriaElegir(STATE, hoy); if (!x) return "";
   const visto = !!M.dias[hoy], dow = memDow(hoy), serie = dow <= 4 ? memoriaSerie(STATE, hoy) : null;
-  const completa = visto && serie && serie.n === 5 && dow === 4 && (x.a != null ? M.vf[x.id] != null : !!M.reac[hoy]);
+  const reacciono = visto && (x.a != null ? M.vf[x.id] != null : !!M.reac[hoy]), completa = reacciono && serie && serie.n === 5 && dow === 4;
   return `<section class="card mem-card${visto ? "" : " is-aviso"}" id="mem-inicio" aria-label="Dato del día">
     <div class="mem-card__cab">${memoriaCara(MEM_ANIM ? "is-salta" : visto ? "" : "is-late")}<b>${visto ? `${memoriaNombreEle()} te ${x.a != null ? "pregunta" : "cuenta"}` : memoriaTituloAviso(x)}</b>
       <button type="button" class="icon-btn mem-x" data-action="mem-ocultar" aria-label="Ocultar el dato por hoy">✕</button></div>
     ${visto ? memoriaFichaHtml(x, { serie: serie && x.tema === serie.tema, dia: hoy }) : memoriaAvisoHtml(x, hoy, false)}
     ${completa ? memoriaCompletaHtml(serie) : ""}
+    ${reacciono && typeof pzInicioHtml === "function" ? pzInicioHtml(hoy) : ""}
   </section>`;
 }
 function memoriaRepintarInicio() {
@@ -268,20 +284,17 @@ function memoriaSemanaHtml(hoy) {
     ${xsel ? `<div class="mem-semana__dato"><p class="text-xs muted">${escapeHtml(memoriaFecha(sel))}</p>${memoriaFichaHtml(xsel, { dia: sel, serie: xsel.tema === serie.tema, hoja: true })}</div>`
       : serie.n === 5 ? memoriaCompletaHtml(serie)
       : `<p class="text-sm soft mt-8">${finde ? "El fin de semana, una mezcla con más de lo que usas. Si te faltó un día, tócalo y ponte al día." : serie.dias.some(d => d.estado === "falta") ? "¿Te faltó un día? Tócalo y ponte al día." : `De lunes a viernes, un dato al día ${escapeHtml(st.d)}. Toca un día para volver a verlo.`}</p>`}
+    ${typeof pzSemanaHtml === "function" ? pzSemanaHtml(serie, hoy) : ""}
   </div>`;
 }
-/* Tu álbum: un estante de 26 por tema */
+/* Tu álbum: el cuadro de cada tema (rompecabezas.js); al tocarlo, el cuadro grande, las piezas por poner y sus datos */
 function memoriaAlbumHtml() {
   const M = memoriaDatos(), lib = MEMORIA_LIB, hoy = todayISO(), on = memoriaTemasOn();
   const visto = new Set(Object.values(M.dias)), guardadas = memoriaGuardadas(), nVistos = lib.datos.filter(d => visto.has(d.id)).length;
   const nuevas = memoriaReacciones(null, hoy, "no");
   const diaDe = {}; Object.entries(M.dias).sort((a, b) => a[0].localeCompare(b[0])).forEach(([f, id]) => { diaDe[id] = f; });
-  const estante = (t, boton) => {
-    const del = lib.datos.filter(d => d.tema === t.id), v = del.filter(d => visto.has(d.id)).length;
-    const slots = del.map(d => `<i class="${visto.has(d.id) ? (memoriaGuardada(d.id) ? "is-g" : "is-v") : ""}"></i>`).join("");
-    const cuerpo = `<span class="mem-estante__t"><span>${escapeHtml(t.n)}</span><span>${v} de ${del.length}</span></span><span class="mem-slots" style="--c:${t.c}">${slots}</span>`;
-    return boton ? `<button type="button" class="mem-estante" data-action="mem-filtro" data-v="${t.id}" aria-label="${escapeAttr(t.n)}: ${v} de ${del.length}">${cuerpo}</button>` : `<div class="mem-estante">${cuerpo}</div>`;
-  };
+  const E = pzEstado(STATE), cuenta = t => { const del = lib.datos.filter(d => d.tema === t.id); return [del.filter(d => visto.has(d.id)).length, del.length]; };
+  const cuadro = t => pzMiniHtml(t.id, E[t.id] || pzVacio(t.id), ...cuenta(t)), completos = pzCompletos(STATE);
   const fila = x => { const t = memoriaTema(x.tema), g = memoriaGuardada(x.id), f = diaDe[x.id];
     return `<div class="mem-fila"><button type="button" class="mem-fila__b" data-action="mem-abrir" data-id="${escapeAttr(x.id)}"><span class="mem-emo is-chico" aria-hidden="true">${escapeHtml(memoriaEmoji(x))}</span>
       <span class="mem-fila__t">${escapeHtml(memoriaTextoCorto(x))}<small>${escapeHtml(t.n)}${f ? " · " + new Date(f + "T12:00").toLocaleDateString("es-CL", { day: "numeric", month: "short" }) : ""}</small></span></button>
@@ -294,16 +307,16 @@ function memoriaAlbumHtml() {
   } else if (MEM_FILTRO) {
     const t = memoriaTema(MEM_FILTRO), l = Object.entries(M.dias).sort((a, b) => b[0].localeCompare(a[0])).map(([, id]) => memoriaItem(id)).filter(x => x && x.tema === t.id)
       .filter((x, i, arr) => arr.findIndex(y => y.id === x.id) === i);
-    cuerpo = `${estante(t, false)}${l.length ? `<div class="mem-lista mt-8">${l.map(fila).join("")}</div>` : `<div class="empty">Todavía no te cuento nada ${escapeHtml(t.d)}. Llega en su semana.</div>`}`;
+    cuerpo = `${pzTemaHtml(t.id, ...cuenta(t))}${l.length ? `<div class="mem-lista mt-16">${l.map(fila).join("")}</div>` : `<div class="empty">Todavía no te cuento nada ${escapeHtml(t.d)}. Llega en su semana.</div>`}`;
   } else {
-    const temas = MEMORIA_TEMAS.filter(t => on.includes(t.id)), empezados = temas.filter(t => lib.datos.some(d => d.tema === t.id && visto.has(d.id))), faltan = temas.filter(t => !empezados.includes(t));
-    cuerpo = `${empezados.length ? `<div class="mem-estantes">${empezados.map(t => estante(t, true)).join("")}</div>` : `<div class="empty">Cada dato que ${memoriaNombreEle()} te cuenta queda aquí, en el estante de su tema.</div>`}
+    const temas = MEMORIA_TEMAS.filter(t => on.includes(t.id)), empezados = temas.filter(t => (E[t.id] && (E[t.id].n || E[t.id].esperan.length)) || lib.datos.some(d => d.tema === t.id && visto.has(d.id))), faltan = temas.filter(t => !empezados.includes(t));
+    cuerpo = `${empezados.length ? `<div class="pz-cuadros">${empezados.map(cuadro).join("")}</div>` : `<div class="empty">Cada dato que ${memoriaNombreEle()} te cuenta queda aquí, en el cuadro de su tema: de lunes a viernes, cada uno es una pieza.</div>`}
       ${faltan.length ? `<p class="text-sm soft mem-faltan"><b>Por descubrir:</b> ${faltan.map(t => `<button type="button" class="btn-link" data-action="mem-filtro" data-v="${t.id}">${escapeHtml(t.n)}</button>`).join(" · ")}</p>` : ""}`;
   }
   return `<div class="card mem-album">
     <div class="card__head"><div class="card__title">Tu álbum · ${nVistos} de ${lib.datos.length}</div>
       <button type="button" class="btn-ghost" data-action="mem-temas">Tus temas</button></div>
-    <p class="text-sm soft">${nuevas ? `${nuevas === 1 ? "1 cosa nueva" : nuevas + " cosas nuevas"} este año · ` : ""}${guardadas.length === 1 ? "1 guardado" : guardadas.length + " guardados"} · ${guardadas.length >= MEMORIA_MEDALLA ? "ya tienes la medalla «Memoria de elefante»" : `guarda ${MEMORIA_MEDALLA} para la medalla «Memoria de elefante»`}</p>
+    <p class="text-sm soft">${nuevas ? `${nuevas === 1 ? "1 cosa nueva" : nuevas + " cosas nuevas"} este año · ` : ""}${completos ? `🧩 ${completos === 1 ? "1 cuadro completo" : completos + " cuadros completos"} · ` : ""}${guardadas.length === 1 ? "1 guardado" : guardadas.length + " guardados"} · ${guardadas.length >= MEMORIA_MEDALLA ? "ya tienes la medalla «Memoria de elefante»" : `guarda ${MEMORIA_MEDALLA} para la medalla «Memoria de elefante»`}</p>
     <div class="mem-chips">${chip("", "Todos")}${chip("guardadas", `★ Guardados (${guardadas.length})`)}${MEMORIA_TEMAS.filter(t => on.includes(t.id)).map(t => chip(t.id, escapeHtml(t.n))).join("")}</div>
     ${cuerpo}
   </div>`;
@@ -356,6 +369,7 @@ function memoriaQuizasCompleta(f) {
   toast(`🐘 ¡Serie completa! 5 cosas ${memoriaTema(memoriaSemanaTema(STATE, f)).d} esta semana`);
 }
 function memAccion(a, d, el) {
+  if (a.startsWith("mem-pz") && typeof pzAccion === "function") return pzAccion(a, d, el);   // 🧩 el rompecabezas (rompecabezas.js)
   if (a === "mem-revelar") {
     const hoy = todayISO(); memoriaHoy(STATE, hoy);
     if (typeof checkBadges === "function") setTimeout(checkBadges, 600);

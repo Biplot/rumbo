@@ -156,9 +156,10 @@ function defaultState() {
     // borradas: [ids], metodo ("nieve" | "avalancha" | ""), abonoMes, ocultar y ts (de lo general)
     deudas: { lista: [], borradas: [], metodo: "", abonoMes: 0, ocultar: false, ts: 0 },
     // Memoria de elefante (memoria.js, v157): dias { fecha: id del dato }, guardadas/quitadas { id: ts }, vf { id: respuesta },
-    // reac { fecha: "no" | "ya" }, reportes { id: ts }, saltos { lunes: n } (v159), off (temas apagados),
+    // reac { fecha: "no" | "ya" }, reportes { id: ts }, saltos { lunes: n } (v159), puestas { pieza: { t, i } } (v160,
+    // el rompecabezas), off (temas apagados),
     // inicio (la tarjeta en Inicio), oculto (fecha en que la cerraste) y ts
-    memoria: { dias: {}, guardadas: {}, quitadas: {}, vf: {}, reac: {}, reportes: {}, saltos: {}, off: [], inicio: true, oculto: "", ts: 0 },
+    memoria: { dias: {}, guardadas: {}, quitadas: {}, vf: {}, reac: {}, reportes: {}, saltos: {}, puestas: {}, off: [], inicio: true, oculto: "", ts: 0 },
     // tu jardín (jardin.js): macetas (los hábitos que elegiste formar, hasta 3), inicio (se ve en Inicio),
     // raices: { idHábito: "YYYY-MM-DD" } (el día que se celebró que echó raíces) y ts (de lo que elegiste). El estilo, en gamif.equipped.jardin
     jardin: { macetas: [], inicio: true, raices: {}, ts: 0 },
@@ -279,8 +280,8 @@ function migrate(s) {
   if (!Array.isArray(s.deseos.borrados)) s.deseos.borrados = [];
   if (!s.deudas || typeof s.deudas !== "object" || !Array.isArray(s.deudas.lista)) s.deudas = { lista: [], borradas: [], metodo: "", abonoMes: 0, ocultar: false, ts: 0 };   // v156 · tus deudas
   if (!Array.isArray(s.deudas.borradas)) s.deudas.borradas = [];
-  if (!s.memoria || typeof s.memoria !== "object") s.memoria = { dias: {}, guardadas: {}, quitadas: {}, vf: {}, reac: {}, reportes: {}, saltos: {}, off: [], inicio: true, oculto: "", ts: 0 };   // v157 · Memoria de elefante
-  ["dias", "guardadas", "quitadas", "vf", "reac", "reportes", "saltos"].forEach(k => { if (!s.memoria[k] || typeof s.memoria[k] !== "object" || Array.isArray(s.memoria[k])) s.memoria[k] = {}; });
+  if (!s.memoria || typeof s.memoria !== "object") s.memoria = { dias: {}, guardadas: {}, quitadas: {}, vf: {}, reac: {}, reportes: {}, saltos: {}, puestas: {}, off: [], inicio: true, oculto: "", ts: 0 };   // v157 · Memoria de elefante
+  ["dias", "guardadas", "quitadas", "vf", "reac", "reportes", "saltos", "puestas"].forEach(k => { if (!s.memoria[k] || typeof s.memoria[k] !== "object" || Array.isArray(s.memoria[k])) s.memoria[k] = {}; });
   if (!Array.isArray(s.memoria.off)) s.memoria.off = [];
   if (!s.jardin || typeof s.jardin !== "object") s.jardin = { macetas: [], inicio: true, raices: {}, ts: 0 };   // v115 · tu jardín
   if (!Array.isArray(s.jardin.macetas)) s.jardin.macetas = [];

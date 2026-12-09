@@ -12,13 +12,13 @@ export default async function ({ G, test, assert, clone }) {
   usar(lib);
   const nuevo = () => migrate(defaultState());
 
-  test("la biblioteca: 364 datos (26 por tema en 14 temas, cada uno con su emoji, distinto dentro del tema), 112 de verdadero o falso (8 por tema), con su fuente y sin ids repetidos", () => {
-    assert.equal(lib.datos.length, 364); assert.equal(lib.vf.length, 112);
+  test("la biblioteca: 390 datos (26 por tema en 15 temas, cada uno con su emoji, distinto dentro del tema), 120 de verdadero o falso (8 por tema), con su fuente y sin ids repetidos", () => {
+    assert.equal(lib.datos.length, 390); assert.equal(lib.vf.length, 120); assert.equal(lib.v, 3);
     const vfPor = {}; lib.vf.forEach(v => { vfPor[v.tema] = (vfPor[v.tema] || 0) + 1; });
     TEMAS.forEach(t => assert.equal(vfPor[t.id], 8, "V o F de " + t.id));
     TEMAS.forEach(t => { const e = lib.datos.filter(d => d.tema === t.id).map(d => d.e); assert.ok(e.every(Boolean), "emoji en " + t.id); assert.equal(new Set(e).size, 26, "emojis repetidos en " + t.id); });
     const por = {}; lib.datos.forEach(d => { por[d.tema] = (por[d.tema] || 0) + 1; });
-    assert.equal(TEMAS.length, 14);
+    assert.equal(TEMAS.length, 15);
     TEMAS.forEach(t => assert.equal(por[t.id], 26, t.id));
     const ids = lib.datos.concat(lib.vf).map(x => x.id);
     assert.equal(new Set(ids).size, ids.length);
@@ -121,6 +121,21 @@ export default async function ({ G, test, assert, clone }) {
     for (let k = 0; k < 364; k++) { const f = new Date(2027, 0, 4 + k, 12).toISOString().slice(0, 10), x = hoy(S, f);
       if (esVF(f)) { assert.equal(x.tema, temaSemana(S, f), "tema " + f); if (x.a != null) vf++; } }
     assert.ok(vf >= 100, "V o F en el año: " + vf);
+  });
+
+  test("Videojuegos (v160): la semana del 7 de diciembre no cambia de tema; llega la semana siguiente y la rotación sigue", () => {
+    const S = nuevo(), sinNuevo = nuevo(); sinNuevo.memoria.off = ["videojuegos"];
+    const viejos = TEMAS.map(t => t.id).filter(id => id !== "videojuegos");
+    const antes = l => viejos[(((Math.floor(Date.UTC(+l.slice(0, 4), +l.slice(5, 7) - 1, +l.slice(8, 10)) / 6048e5)) % 14) + 14) % 14];
+    ["2026-11-30", "2026-12-07", "2026-12-09", "2026-12-11"].forEach(f => assert.equal(temaSemana(S, f), antes(G("memLunes")(f)), "como antes: " + f));
+    assert.equal(temaSemana(S, "2026-12-07"), "espacio");
+    assert.equal(temaSemana(S, "2026-12-14"), "videojuegos", "llega la semana siguiente");
+    assert.equal(temaSemana(S, "2026-12-21"), antes("2026-12-14"), "y sigue la rotación de siempre, una semana corrida");
+    const vistos = new Set(); for (let k = 0; k < 15; k++) vistos.add(temaSemana(S, G("memSumar")("2026-12-14", 7 * k)));
+    assert.equal(vistos.size, 15, "en 15 semanas, los 15 temas");
+    for (let k = 0; k < 30; k++) { const l = G("memSumar")("2026-12-14", 7 * k); assert.equal(temaSemana(sinNuevo, l), antes(l), "sin Videojuegos, igual que antes: " + l); }
+    const x = elegir(S, "2026-12-14"); assert.equal(x.tema, "videojuegos"); assert.equal(elegir(S, "2026-12-15").a != null, true);
+    S.memoria.saltos["2026-12-14"] = 1; assert.notEqual(temaSemana(S, "2026-12-14"), "videojuegos", "«Prefiero otro tema» también funciona");
   });
 
   test("dos equipos (v159): reacciones (gana «no», igual en los dos), avisos de error y temas saltados", () => {

@@ -143,6 +143,7 @@ const LOGROS = [
   { id: "en-equipo", icon: "🤝", nombre: "En Equipo", desc: "Logra un objetivo en conjunto con tus amigos", reward: 150, check: s => lg_juntos(s) >= 1 },
   { id: "primera-alcancia", icon: "🐷", nombre: "Primera alcancía", desc: "Llena tu primera alcancía en Finanzas", reward: 60, check: s => typeof alcCumplidas === "function" && alcCumplidas(s) >= 1 },
   { id: "memoria-elefante", icon: "🐘", nombre: "Memoria de elefante", desc: "Guarda 30 datos en tu memoria", reward: 80, check: s => typeof memoriaGuardadas === "function" && memoriaGuardadas(s).length >= 30 },   // v157
+  { id: "rompecabezas", icon: "🧩", nombre: "Rompecabezas", desc: "Arma tu primer cuadro completo en Memoria de elefante", reward: 100, check: s => typeof pzCompletos === "function" && pzCompletos(s) >= 1 },   // v160
   // v156 · tus deudas (deudas.js): saldar la primera y, después, quedar sin ninguna
   // privada: solo en tu vitrina (tus amigos no la ven al visitarte, ni cuenta en tu número público de medallas)
   { id: "deuda-saldada", icon: "💳", nombre: "Primera deuda saldada", desc: "Salda tu primera deuda en Finanzas", reward: 60, privada: true, check: s => typeof deudasSaldadas === "function" && deudasSaldadas(s) >= 1 },

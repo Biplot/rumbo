@@ -176,7 +176,7 @@ function procesarAtajo() {
 }
 
 /* -------- Introducción (recorrido) para usuarios nuevos; se puede volver a ver -------- */
-const INTRO_VERSION = 86;          // sube cuando haya novedades que mostrar a usuarios existentes (ver NOVEDADES)
+const INTRO_VERSION = 87;          // sube cuando haya novedades que mostrar a usuarios existentes (ver NOVEDADES)
 let ONB_STEP = 0;
 let ONB_MODE = "nuevo";           // nuevo (termina en el formulario) | repetir (termina en "Listo")
 let ONB_ACTIVE = false;
@@ -564,6 +564,11 @@ const NOVEDADES = {
   ],
   69: [
     ["🦉", "El colegio en invierno", "Una biblioteca nueva en la Tienda: un colegio de magia con nieve en las ventanas y la chimenea encendida. Un búho con bufanda trae cada libro que terminas y, en tu meta, se encienden las luces y el pino."],
+  ],
+  87: [
+    ["🧩", "Cada dato, una pieza", "En Memoria de elefante, cada dato o pregunta de lunes a viernes es una pieza de un rompecabezas; con la serie completa, la sexta. Arrástrala a su lugar o tócala. Una semana arma una parte del cuadro y cada parte te revela un hecho de la historia del tema. Cuenta lo que viste desde el lunes 7 de diciembre."],
+    ["🖼️", "Un cuadro por tema, cada uno con su estilo", "Tu álbum ahora son cuadros: uno por tema, ilustrado en su propio estilo (anime, manga, cyberpunk, steampunk, pintura egipcia, arpillera chilena…) y con Tito adentro. Al completar uno se celebra, ganas la medalla «Rompecabezas» y el siguiente es la misma escena de noche."],
+    ["🎮", "Videojuegos", "Un tema nuevo en Memoria de elefante: de Tennis for Two a Minecraft, con 26 datos y 8 preguntas. Llega en su semana, la próxima."],
   ],
   86: [
     ["🐘", "Tito te lo cuenta", "Al abrir tu día, tu elefante te avisa: «tiene un dato del espacio para ti». Lo abres con «Cuéntame». Después, dile si lo sabías («🤯 ¡No lo sabía!» o «😌 Ya lo sabía») y él te dice cuántas cosas nuevas llevas este año. Cada dato trae su emoji."],

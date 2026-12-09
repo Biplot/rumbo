@@ -1249,7 +1249,7 @@ function deudasMerge(l, s) {
 /* Memoria de elefante en dos equipos (v157): los días con dato se juntan (si un día quedó con dos datos distintos, el
    de id menor, igual en los dos); guardar y quitar, por id y del más nuevo; las respuestas de «¿Verdadero o falso?»,
    la primera; las reacciones por día (v159: gana «no»), los avisos de error y los temas saltados se juntan; los temas
-   apagados, la tarjeta en Inicio y la de hoy oculta, de lo general más nuevo */
+   apagados, la tarjeta en Inicio y la de hoy oculta, de lo general más nuevo; las piezas del rompecabezas (v160) se juntan */
 function memoriaMerge(l, s) {
   l = l || {}; s = s || {};
   const dias = Object.assign({}, s.dias || {});
@@ -1259,8 +1259,11 @@ function memoriaMerge(l, s) {
   // v159 · la reacción de cada día (igual en los dos: gana «no», la más chica), los avisos de error y los temas saltados
   const reac = Object.assign({}, s.reac || {});
   Object.entries(l.reac || {}).forEach(([f, r]) => { if (r !== "no" && r !== "ya") return; if (!reac[f] || r < reac[f]) reac[f] = r; });
+  // v160 · las piezas puestas del rompecabezas: se juntan; si las dos pusieron la misma, gana la de lugar menor (igual en los dos)
+  const puestas = {}, okP = v => v && typeof v === "object" && typeof v.t === "string" && Number.isInteger(v.i) && v.i >= 0;
+  [s.puestas || {}, l.puestas || {}].forEach(m => Object.entries(m).forEach(([k, v]) => { if (!okP(v)) return; const o = puestas[k]; if (!o || v.i < o.i || (v.i === o.i && v.t < o.t)) puestas[k] = { t: v.t, i: v.i }; }));
   const nuevo = (l.ts || 0) >= (s.ts || 0) ? l : s;
-  return { dias, guardadas: maxPor("guardadas"), quitadas: maxPor("quitadas"), vf, reac, reportes: maxPor("reportes"), saltos: maxPor("saltos"),
+  return { dias, guardadas: maxPor("guardadas"), quitadas: maxPor("quitadas"), vf, reac, reportes: maxPor("reportes"), saltos: maxPor("saltos"), puestas,
     off: Array.isArray(nuevo.off) ? nuevo.off.slice() : [], inicio: nuevo.inicio !== false, oculto: String(nuevo.oculto || ""), ts: Math.max(l.ts || 0, s.ts || 0) };
 }
 /* El jardín en dos equipos: las macetas y si se ve en Inicio, de lo elegido más nuevo; los trasplantes celebrados se juntan */

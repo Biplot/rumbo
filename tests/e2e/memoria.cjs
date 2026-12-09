@@ -1,7 +1,10 @@
 /* Pruebas en navegador · 🐘 Memoria de elefante (v157, viva en v159): al abrir tu día, Tito avisa «tiene un dato … para ti»
    y lo cuenta con «Cuéntame»; reaccionas («¡No lo sabía!» / «Ya lo sabía»), lo guardas en tu álbum, lo ocultas por hoy;
    la sección (la semana en 5 pasos, ponerte al día, tu álbum con estantes, «Tus temas», «¿Algo no cuadra?»), el
-   «¿Verdadero o falso?» del martes del tema de la semana, «Pruébalo hoy» (un vaso de agua), las medallas y Más */
+   «¿Verdadero o falso?» del martes del tema de la semana, «Pruébalo hoy» (un vaso de agua), las medallas y Más.
+   v160 · 🧩 el rompecabezas: la pieza de hoy en Inicio después de reaccionar (se toca y vuela a su lugar), la de un día
+   que te pusiste al día bajo los cinco días (se arrastra; si cae lejos, vuelve), los cuadros del álbum, los hechos del
+   tema y el cuadro completo (se celebra y da la medalla «Rompecabezas») */
 const { URL, nuevoContexto, registrar, shot } = require("./lib.cjs");
 module.exports = async ({ b, ok, errs }) => {
   const ctx = await nuevoContexto(b, { fecha: "2026-12-09T09:00:00", w: 390, h: 844 });   // miércoles
@@ -29,6 +32,12 @@ module.exports = async ({ b, ok, errs }) => {
   await p.click('#mem-inicio [data-action="mem-reac"][data-v="no"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => STATE.memoria.reac[todayISO()]) === "no" && /¡Una cosa nueva! Es la primera este año\./.test(await p.locator("#mem-inicio").innerText()), "«¡No lo sabía!»: Tito responde «¡Una cosa nueva! Es la primera este año.»");
   await shot(p, "memoria-inicio");
+  // 🧩 la pieza de hoy, después de reaccionar: se toca y vuela a su lugar
+  ok(await p.locator("#mem-inicio .pz-suelta").count() === 1 && /Tu pieza de hoy/.test(await p.locator("#mem-inicio .pz").innerText()), "después de reaccionar: «Tu pieza de hoy», para arrastrar o tocar");
+  ok(await p.locator('#mem-inicio .pz-meta[data-slot]').count() === 1, "su hueco está marcado (con la imagen asomada)");
+  await p.click("#mem-inicio .pz-suelta"); await p.waitForTimeout(900);
+  ok(await p.evaluate(() => { const v = STATE.memoria.puestas[todayISO()]; return !!v && v.i === 0; }) && await p.locator("#mem-inicio .pz-suelta").count() === 0 && /Parte 1 de 4 · 1 de 6/.test(await p.locator("#mem-inicio .pz").innerText()), "tocarla la pone en su lugar: «Parte 1 de 4 · 1 de 6»");
+  await shot(p, "memoria-pieza");
   await p.click('#mem-inicio [data-action="mem-guardar"]'); await p.waitForTimeout(250);
   ok(await p.evaluate(id => memoriaGuardada(id), id1) && /Guardado/.test(await p.locator('#mem-inicio [data-action="mem-guardar"]').innerText()), "«Guardar en tu álbum» lo guarda y el botón lo dice");
   ok(await p.evaluate(() => seccionTuya("memoria")), "con un dato guardado, Memoria de elefante aparece sola en tus secciones");
@@ -38,12 +47,29 @@ module.exports = async ({ b, ok, errs }) => {
   // 3) La sección: el dato de hoy en grande, la semana en 5 pasos y tu álbum
   await p.goto(URL + "#memoria"); await p.waitForTimeout(500);
   const sec = await p.locator("#view").innerText();
-  ok(/Esta semana:/.test(sec) && /1 de 5/.test(sec) && /Tu álbum · 1 de 364/.test(sec) && await p.locator("#view .mem-ficha.is-grande").count() === 1, "la sección: el dato de hoy en grande, «Esta semana: … 1 de 5» y «Tu álbum · 1 de 364»");
+  ok(/Esta semana:/.test(sec) && /1 de 5/.test(sec) && /Tu álbum · 1 de 390/.test(sec) && await p.locator("#view .mem-ficha.is-grande").count() === 1, "la sección: el dato de hoy en grande, «Esta semana: … 1 de 5» y «Tu álbum · 1 de 390»");
+  ok(await p.locator("#view .pz-semana .pz-tablero svg").count() === 1 && /Parte 1 de 4 · 1 de 6/.test(await p.locator("#view .pz-semana").innerText()), "bajo los cinco días, la parte de la semana del cuadro");
   ok(await p.locator("#view .mem-dia").count() === 5 && await p.locator("#view .mem-dia.is-falta").count() === 2, "cinco días; el lunes y el martes, por ponerte al día");
   await p.click('#view .mem-dia.is-falta >> nth=0'); await p.waitForTimeout(300);
   const lun = await p.evaluate(() => { const l = agLunes(todayISO()); return STATE.memoria.dias[l]; });
   ok(!!lun && lun !== id1 && await p.locator("#view .mem-semana__dato .mem-ficha").count() === 1 && /2 de 5/.test(await p.locator("#view .mem-semana").innerText()), "tocar el lunes te pone al día: su dato (otro) y «2 de 5»");
-  ok(await p.locator("#view .mem-estante").count() >= 1 && await p.locator("#view .mem-slots i.is-g").count() === 1, "tu álbum: el estante del tema, con el guardado marcado");
+  // 🧩 la pieza del lunes (ponerse al día también da pieza): si cae lejos vuelve; arrastrada a su hueco, queda
+  ok(await p.locator("#view .pz-semana .pz-suelta").count() === 1, "ponerte al día con el lunes te da su pieza, bajo los cinco días");
+  await p.locator("#view .pz-semana").scrollIntoViewIfNeeded();
+  const arrastrar = async (hasta) => {
+    const bx = await p.locator("#view .pz-semana .pz-suelta").boundingBox(), x0 = bx.x + bx.width / 2, y0 = bx.y + bx.height / 2;
+    const m = hasta || await p.evaluate(() => pzMeta(document.querySelector("#view .pz-semana .pz-suelta")));
+    await p.mouse.move(x0, y0); await p.mouse.down(); await p.mouse.move(x0 + 8, y0 - 8, { steps: 2 }); await p.mouse.move(m.x, m.y, { steps: 12 }); await p.mouse.up();
+  };
+  await arrastrar({ x: 30, y: 20 }); await p.waitForTimeout(250);
+  ok(await p.locator("#view .pz-semana .pz-suelta").count() === 1 && await p.locator("#view .pz-semana .pz-meta.pz-falla").count() === 1 && !(await p.evaluate(() => STATE.memoria.puestas[agLunes(todayISO())])), "soltada lejos de su hueco, la pieza vuelve a la mano (y el hueco parpadea)");
+  await arrastrar(); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => !!STATE.memoria.puestas[agLunes(todayISO())]) && /Parte 1 de 4 · 2 de 6/.test(await p.locator("#view .pz-semana").innerText()), "arrastrada a su hueco, queda puesta: «2 de 6»");
+  await shot(p, "memoria-semana-pieza");
+  ok(await p.locator("#view .pz-mini").count() >= 1 && /2 de 24/.test(await p.locator('#view .pz-mini[data-v="espacio"]').innerText()), "tu álbum: el cuadro del tema, con 2 de 24 piezas");
+  await p.click('#view .pz-mini[data-v="espacio"]'); await p.waitForTimeout(250);
+  ok(await p.locator("#view .pz--tema .pz-hechos li").count() === 4 && await p.locator("#view .pz--tema .pz-hechos li.is-oculto").count() === 4 && /La carrera al espacio/.test(await p.locator("#view .pz--tema").innerText()), "al tocarlo: el cuadro grande «La carrera al espacio» y sus 4 hechos, por revelar");
+  await p.click('#view [data-action="mem-filtro"][data-v=""]'); await p.waitForTimeout(200);
   await p.click('#view [data-action="mem-filtro"][data-v="guardadas"]'); await p.waitForTimeout(200);
   ok(/Guardados \(1\)/.test(await p.locator("#view .mem-chips").innerText()) && await p.locator("#view .mem-lista .mem-fila").count() === 1, "«★ Guardados (1)» lista el dato guardado");
   await p.click('#view .mem-fila__b'); await p.waitForTimeout(250);
@@ -71,6 +97,18 @@ module.exports = async ({ b, ok, errs }) => {
   await p.evaluate(() => { const lib = MEMORIA_LIB; for (let k = 1; k <= 12; k++) STATE.memoria.dias[agSumar("2026-11-01", k)] = lib.datos[k].id; lib.datos.slice(20, 50).forEach(d => memoriaGuardar(d.id, true)); saveState(); checkBadges(); });
   await p.waitForTimeout(300);
   ok(await p.evaluate(() => STATE.gamif.badges.includes("curioso-b") && STATE.gamif.badges.includes("memoria-elefante")), "medallas «Curioso» (bronce) y «Memoria de elefante»");
+
+  // 🧩 el cuadro completo: con 23 puestas, la última se celebra con la imagen, los 4 hechos y la medalla «Rompecabezas»
+  await p.evaluate(() => { const M = STATE.memoria; for (let i = 0; i < 23; i++) M.puestas["x" + String(i).padStart(2, "0")] = { t: "elefantes", i }; M.dias["2026-12-08"] = "el05"; saveState(); MEM_FILTRO = "elefantes"; go("memoria"); });
+  await p.waitForTimeout(500);
+  ok(await p.locator("#view .pz--tema .pz-suelta").count() === 1 && /23 de 24/.test(await p.locator("#view .pz--tema").innerText()), "el cuadro de Elefantes: 23 de 24 y la última pieza en la mano");
+  await p.click("#view .pz--tema .pz-suelta"); await p.waitForTimeout(2200);
+  const fin = await p.locator("#modalOverlay:not([hidden])").innerText().catch(() => "");
+  ok(/¡Cuadro completo!/.test(fin) && /La historia de los elefantes/.test(fin) && await p.locator("#modalOverlay .pz-fin .pz-hechos li").count() === 4 && /la misma escena de noche/.test(fin), "¡Cuadro completo!: la imagen, su nombre, los 4 hechos y que el próximo es de noche");
+  ok(await p.evaluate(() => STATE.gamif.badges.includes("rompecabezas")), "la medalla «Rompecabezas»");
+  await shot(p, "memoria-cuadro-completo");
+  await p.click('#modalOverlay [data-action="mem-pz-ok"]'); await p.waitForTimeout(200);
+  ok(await p.locator("#view .pz--tema .pz-hechos li.is-oculto").count() === 0 && await p.evaluate(() => document.documentElement.scrollWidth) <= 390, "con el cuadro completo, los 4 hechos a la vista (y todo cabe en el celular)");
   await ctx.close();
 
   // 6) El lunes, «Prefiero otro tema»; el martes, un «¿Verdadero o falso?» del tema de la semana

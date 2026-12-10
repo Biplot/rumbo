@@ -1,10 +1,11 @@
 /* ============================================================
-   RUMBO · 🐘 Memoria de elefante (v157, más viva en la v159, con rompecabezas y Videojuegos en la v160)
+   RUMBO · 🐘 Memoria de elefante (v157, más viva en la v159, con rompecabezas y Videojuegos en la v160; en la v161,
+   el tema al azar con «¿Seguimos?» y compartir como imagen)
    Tu elefante te cuenta un dato curioso cada día. Al abrir tu día aparece en Inicio y la sección guarda todo.
    - Los datos (assets/memoria/datos.json, se carga cuando hace falta) están escritos de antemano y revisados,
      con su fuente y un emoji: 390 (26 por tema en 15 temas) y 120 «¿Verdadero o falso?» (8 por tema).
      No se generan en el momento.
-   - Qué toca cada día (memoriaElegir): de lunes a viernes, la serie de la semana (un tema que rota; el lunes, antes
+   - Qué toca cada día (memoriaElegir): de lunes a viernes, la serie de la semana (memoriaSemanaTema; el lunes, antes
      de partir, se puede pedir otro: memoria.saltos); martes y jueves, un «¿Verdadero o falso?» del mismo tema mientras
      queden; el fin de semana, una mezcla con más de lo que usas (Finanzas → plata, Lecturas → palabras,
      Salud → cuerpo, Hábitos → mente). Un dato no se repite en el año; los temas se apagan.
@@ -18,13 +19,24 @@
      (memoria.reportes). Tus temas y el dato en Inicio, en una hoja aparte.
    - Videojuegos (v160), el tema 15: entra a la rotación después de la semana del 7 de diciembre de 2026 (MEMORIA_ANCLA),
      sin cambiar el tema de esa semana; llega la semana siguiente.
+   - El tema de la semana al azar (v161, desde el lunes 21 de diciembre de 2026, MEMORIA_AZAR; antes, la rotación de
+     siempre: memoriaSemanaVieja): un tema prendido, distinto al de la semana anterior, al azar pero con más peso para
+     lo que te gusta (memoriaInteres: tus secciones y lo que guardas) y para los temas con más por contar; los que
+     quedan con menos de 5 datos sin ver salen del sorteo. Es el mismo en todos tus equipos (memHash del lunes) y no
+     cambia una vez que viste el primer dato de la semana.
+   - «¿Seguimos?» (v161): el viernes, con la serie completa, y hasta el domingo, Tito pregunta si la próxima semana
+     sigue el mismo tema («Te faltan N piezas para tu cuadro»). «Sí, seguimos» o «Otro tema» queda en memoria.prox;
+     si no eliges, sale uno al azar.
+   - Compartir (v161, memoria-compartir.js): un dato se comparte como imagen (la postal con tu cuadro a medio armar y
+     la pieza del dato en amarillo) y un «¿Verdadero o falso?», como Reto en dos imágenes; si el teléfono no comparte
+     archivos, se descarga, y si falla, el texto de siempre.
    - Sin estrellas por leer (la curiosidad no se paga): medallas «Curioso» (bronce, plata y oro por días con dato)
      y «Memoria de elefante» (30 guardados).
    Datos: STATE.memoria = { dias: { fecha: id }, guardadas: { id: ts }, quitadas: { id: ts }, vf: { id: respuesta },
      reac: { fecha: "no" | "ya" }, reportes: { id: ts }, saltos: { lunes: n }, puestas: { pieza: { t, i } } (el
-     rompecabezas), off: [temas], inicio (la tarjeta en Inicio), oculto (fecha en que la cerraste), ts }.
+     rompecabezas), prox: { lunes: { t, ts } } («¿Seguimos?»), off: [temas], inicio (la tarjeta en Inicio), oculto (fecha en que la cerraste), ts }.
      Fusión: memoriaMerge (store.js).
-   Pruebas: tests/memoria.test.mjs, tests/rompecabezas.test.mjs y tests/e2e/memoria.cjs.
+   Pruebas: tests/memoria.test.mjs, tests/rompecabezas.test.mjs, tests/memoria-compartir.test.mjs y tests/e2e/memoria.cjs.
    ============================================================ */
 const MEMORIA_TEMAS = [
   { id: "elefantes", n: "Elefantes", d: "de elefantes", c: "#7C91AB" },
@@ -64,8 +76,8 @@ function memoriaTextoCorto(x) { if (!x) return ""; if (x.a == null) return x.t; 
 function memoriaEmoji(x) { return !x ? "" : x.a != null ? "❓" : (x.e || "💡"); }   // al pintarlo va con escapeHtml (así no pasa a ícono)
 
 /* -------- Los datos de la persona -------- */
-const MEMORIA_MAPAS = ["dias", "guardadas", "quitadas", "vf", "reac", "reportes", "saltos", "puestas"];
-function memoriaVacia() { return { dias: {}, guardadas: {}, quitadas: {}, vf: {}, reac: {}, reportes: {}, saltos: {}, puestas: {}, off: [], inicio: true, oculto: "", ts: 0 }; }
+const MEMORIA_MAPAS = ["dias", "guardadas", "quitadas", "vf", "reac", "reportes", "saltos", "puestas", "prox"];
+function memoriaVacia() { return { dias: {}, guardadas: {}, quitadas: {}, vf: {}, reac: {}, reportes: {}, saltos: {}, puestas: {}, prox: {}, off: [], inicio: true, oculto: "", ts: 0 }; }
 function memoriaDatos(S) {
   S = S || (typeof STATE !== "undefined" ? STATE : null);
   if (!S) return memoriaVacia();
@@ -88,19 +100,84 @@ const memDow = iso => (new Date(iso + "T12:00:00").getDay() + 6) % 7;   // 0 = l
 const memLunes = iso => typeof agLunes === "function" ? agLunes(iso) : iso;
 const memSumar = (iso, n) => typeof agSumar === "function" ? agSumar(iso, n) : iso;
 function memoriaEsVF(iso) { const d = memDow(iso); return d === 1 || d === 3; }   // martes y jueves
-/* El tema de la semana: rota por los temas que ves, una semana cada uno (con «Otro tema», el siguiente).
-   Hasta la semana ancla, entre los temas de siempre; después, los nuevos entran justo tras el tema de la semana ancla
-   (si los apagas, la rotación queda igual que antes) */
+/* El tema de la semana hasta el 14 de diciembre de 2026: rotaba por los temas que ves, una semana cada uno (con «Otro
+   tema», el siguiente). Hasta la semana ancla, entre los temas de siempre; después, los nuevos entraban justo tras el
+   tema de la semana ancla (si los apagas, la rotación queda igual que antes) */
 const memSemanaN = lunes => Math.floor(Date.UTC(+lunes.slice(0, 4), +lunes.slice(5, 7) - 1, +lunes.slice(8, 10)) / 6048e5);
 const memMod = (n, m) => ((n % m) + m) % m;
-function memoriaSemanaTema(S, iso) {
-  const on = memoriaTemasOn(S), lunes = memLunes(iso), salto = +memoriaDatos(S).saltos[lunes] || 0, w = memSemanaN(lunes);
+function memoriaSemanaVieja(S, lunes) {
+  const on = memoriaTemasOn(S), salto = +memoriaDatos(S).saltos[lunes] || 0, w = memSemanaN(lunes);
   const viejos = on.filter(t => !MEMORIA_NUEVOS.includes(t)), L0 = viejos.length;
   if (!L0) return on[memMod(w + salto, on.length)];
   if (lunes <= MEMORIA_ANCLA) return viejos[memMod(w + salto, L0)];
   const w0 = memSemanaN(MEMORIA_ANCLA), base = memMod(w0, L0);
   const ciclo = viejos.slice(0, base + 1).concat(on.filter(t => MEMORIA_NUEVOS.includes(t)), viejos.slice(base + 1));
   return ciclo[memMod(base + (w - w0) + salto, ciclo.length)];
+}
+/* v161 · Desde el lunes 21 de diciembre de 2026 (MEMORIA_AZAR), el tema de la semana sale al azar según tus intereses:
+   - si el viernes le dijiste a Tito «Sí, seguimos», el mismo tema (memoria.prox = { lunes: { t, ts } }; t "" es «Otro tema»);
+   - si no, uno al azar entre los temas que ves, sin repetir el de la semana anterior y sin los que ya casi no tienen
+     datos nuevos. Pesan más los de tus secciones, los de los datos que guardaste y los que tienen más por descubrir;
+   - «Prefiero otro tema» (memoria.saltos) saca otro al azar, sin repetir los ya descartados;
+   - apenas ves el primer dato de la semana, el tema queda fijo (aunque cambien tus intereses a mitad de semana).
+   Todo se calcula con lo que había antes de ese lunes, así el tema no cambia durante la semana. */
+const MEMORIA_AZAR = "2026-12-21";
+const memTs = iso => new Date(iso + "T00:00:00").getTime();
+function memoriaTemaDe(id, lib) { lib = lib || MEMORIA_LIB; return id && lib ? (typeof pzTemaDe === "function" ? pzTemaDe(id, lib) : ((memoriaItem(id, lib) || {}).tema || "")) : ""; }
+/* El tema que de verdad tuvo una semana: el del primer día de lunes a viernes que viste */
+function memoriaTemaVisto(S, lunes, on, lib) {
+  const M = memoriaDatos(S);
+  for (let k = 0; k < 5; k++) { const t = memoriaTemaDe(M.dias[memSumar(lunes, k)], lib); if (t && (!on || on.includes(t))) return t; }
+  return "";
+}
+/* Lo que eligió la persona para una semana: el tema, "" («Otro tema») o null (no contestó) */
+function memoriaProx(S, lunes) { const v = memoriaDatos(S).prox[lunes]; return v && typeof v === "object" && typeof v.t === "string" ? v.t : null; }
+/* Lo que queda por descubrir de cada tema antes de un lunes (lo visto en el año anterior no cuenta) */
+function memoriaQuedan(S, lunes, lib) {
+  lib = lib || MEMORIA_LIB; if (!lib) return null;
+  const M = memoriaDatos(S), desde = memSumar(lunes, -364), visto = new Set(Object.entries(M.dias).filter(([f]) => f < lunes && f >= desde).map(([, id]) => id)), q = {};
+  MEMORIA_TEMAS.forEach(t => { q[t.id] = { datos: 0, vf: 0 }; });
+  lib.datos.forEach(x => { if (q[x.tema] && !visto.has(x.id)) q[x.tema].datos++; });
+  (lib.vf || []).forEach(x => { if (q[x.tema] && !visto.has(x.id)) q[x.tema].vf++; });
+  return q;
+}
+/* Cuánto te interesa un tema: triple si es de tus secciones, y uno más por cada dato suyo que guardaste antes de ese lunes (hasta 3) */
+function memoriaInteres(t, S, lunes, lib) {
+  const M = memoriaDatos(S), hasta = memTs(lunes);
+  const g = Object.keys(M.guardadas).filter(id => memoriaGuardada(id, S) && +M.guardadas[id] < hasta && memoriaTemaDe(id, lib) === t).length;
+  return memoriaPeso(t, S) + Math.min(3, g);
+}
+const MEMORIA_MIN = 5;   // datos nuevos que necesita un tema para tener semana
+function memoriaAzarTema(S, lunes, fuera, n, lib) {
+  const on = memoriaTemasOn(S), q = memoriaQuedan(S, lunes, lib);
+  let pool = on.filter(t => !fuera.includes(t) && (!q || q[t].datos >= MEMORIA_MIN));
+  if (!pool.length) pool = on.filter(t => !fuera.includes(t));
+  if (!pool.length) pool = on;
+  const pesos = pool.map(t => memoriaInteres(t, S, lunes, lib) * (q ? Math.max(1, q[t].datos + q[t].vf) : 1)), total = pesos.reduce((a, b) => a + b, 0);
+  let r = memHash("tema·" + lunes + "·" + n) % total;
+  for (let i = 0; i < pool.length; i++) { r -= pesos[i]; if (r < 0) return pool[i]; }
+  return pool[0];
+}
+function memoriaSemanaTema(S, iso, lib) {
+  const lunes = memLunes(iso);
+  if (lunes < MEMORIA_AZAR) return memoriaSemanaVieja(S, lunes);
+  lib = lib || MEMORIA_LIB;
+  const on = memoriaTemasOn(S), visto = memoriaTemaVisto(S, lunes, on, lib); if (visto) return visto;
+  const ant = memSumar(lunes, -7), previo = memoriaTemaVisto(S, ant, null, lib) || (ant < MEMORIA_AZAR ? memoriaSemanaVieja(S, ant) : memoriaProx(S, ant) || "");
+  const salto = +memoriaDatos(S).saltos[lunes] || 0, pedido = memoriaProx(S, lunes), fuera = previo ? [previo] : [];
+  let t = pedido && on.includes(pedido) ? pedido : memoriaAzarTema(S, lunes, fuera, 0, lib);
+  for (let j = 1; j <= salto; j++) { fuera.push(t); t = memoriaAzarTema(S, lunes, fuera, j, lib); }
+  return t;
+}
+/* El viernes (y el fin de semana): «¿Seguimos con este tema la próxima semana?», con cuántas piezas le faltan a tu cuadro */
+function memoriaProxInfo(S, hoy, lib) {
+  if (memDow(hoy) < 4) return null;
+  lib = lib || MEMORIA_LIB; if (!lib) return null;
+  const sig = memSumar(memLunes(hoy), 7); if (sig < MEMORIA_AZAR) return null;
+  const serie = memoriaSerie(S, hoy, lib), t = serie.tema; if (!serie.n || !memoriaTemasOn(S).includes(t)) return null;
+  const q = memoriaQuedan(S, sig, lib); if (q && q[t].datos < MEMORIA_MIN) return null;   // no alcanza para otra semana
+  const st = typeof pzTema === "function" ? pzTema(S, t, lib) : null, n = st ? st.ocupado.size : 0;
+  return { t, sig, pedido: memoriaProx(S, sig), n, faltan: n && n % 24 === 0 ? 0 : 24 - n % 24 };
 }
 function memHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 /* Lo visto en el último año, sin contar ese día (no se repite; incluye los días que viste después, al ponerte al día) */
@@ -139,7 +216,7 @@ function memoriaHoy(S, iso, lib) {
 }
 /* La semana en 5 pasos: de lunes a viernes, qué viste, qué es hoy y qué te falta (el fin de semana, la que terminó) */
 function memoriaSerie(S, iso, lib) {
-  const tema = memoriaSemanaTema(S, iso), lunes = memLunes(iso), M = memoriaDatos(S);
+  const tema = memoriaSemanaTema(S, iso, lib), lunes = memLunes(iso), M = memoriaDatos(S);
   const dias = MEMORIA_DIAS.map((n, k) => {
     const f = memSumar(lunes, k), x = M.dias[f] ? memoriaItem(M.dias[f], lib) : null;
     return { f, n, x, estado: M.dias[f] ? "si" : f === iso ? "hoy" : f < iso ? "falta" : "luego" };
@@ -231,7 +308,7 @@ function memoriaAvisoHtml(x, hoy, enSecc) {
   const t = memoriaTema(x.tema), dow = memDow(hoy), serie = dow <= 4 ? memoriaSerie(STATE, hoy) : null;
   const lunes = serie && dow === 0 && serie.n === 0 && x.tema === serie.tema;
   return `${serie ? `<div class="mem-aviso__serie"><span class="mem-tema"><span class="mem-punto" style="background:${memoriaTema(serie.tema).c}"></span>${escapeHtml(memoriaTema(serie.tema).n)} · serie de la semana</span>${memoriaPasosHtml(serie)}</div>` : ""}
-    ${lunes ? `<p class="mem-intro">Esta semana te cuento 5 cosas ${escapeHtml(t.d)}. <button type="button" class="btn-link" data-action="mem-saltar">Prefiero otro tema</button></p>` : ""}
+    ${lunes ? `<p class="mem-intro">${memoriaProx(STATE, serie.lunes) === x.tema ? `Seguimos con tu cuadro: 5 cosas más ${escapeHtml(t.d)}.` : `Esta semana te cuento 5 cosas ${escapeHtml(t.d)}.`} <button type="button" class="btn-link" data-action="mem-saltar">Prefiero otro tema</button></p>` : ""}
     <button type="button" class="btn btn--cian mem-cuentame${enSecc ? " btn-block" : ""}" data-action="mem-revelar">Cuéntame</button>`;
 }
 function memoriaTituloAviso(x) { const t = memoriaTema(x.tema); return `${memoriaNombreEle()} tiene ${x.a != null ? "una pregunta" : "un dato"} ${escapeHtml(t.d)} para ti`; }
@@ -240,6 +317,18 @@ function memoriaCompletaHtml(serie) {
   const t = memoriaTema(serie.tema);
   return `<div class="mem-completa"><div class="mem-completa__t">${memoriaCara("is-salta")}<b>¡Serie completa! Esta semana aprendiste 5 cosas ${escapeHtml(t.d)}.</b></div>
     <div class="mem-recap">${serie.dias.map(d => d.x ? `<div><span aria-hidden="true">${escapeHtml(memoriaEmoji(d.x))}</span>${escapeHtml(memoriaTextoCorto(d.x))}</div>` : "").join("")}</div></div>`;
+}
+
+/* «¿Seguimos con El espacio la próxima semana?» (el viernes al completar la serie, y en la semana de viernes a domingo) */
+function memoriaProxHtml(hoy) {
+  const p = memoriaProxInfo(STATE, hoy); if (!p) return "";
+  const t = memoriaTema(p.t), nombre = escapeHtml(t.n);
+  if (p.pedido === p.t) return `<p class="mem-prox is-lista">La próxima semana seguimos con <b>${nombre}</b>. <button type="button" class="btn-link" data-action="mem-prox" data-v="">Mejor otro tema</button></p>`;
+  if (p.pedido === "") return `<p class="mem-prox is-lista">La próxima semana, otro tema al azar según lo que te gusta. <button type="button" class="btn-link" data-action="mem-prox" data-v="${escapeAttr(p.t)}">Mejor seguir con ${nombre}</button></p>`;
+  const motivo = p.faltan ? `Te ${p.faltan === 1 ? "falta 1 pieza" : `faltan ${p.faltan} piezas`} para tu cuadro.` : `Ya armaste tu cuadro: si seguimos, empiezas tu cuadro ${PZ_VARIANTES[(p.n / PZ_N) % 3]}.`;
+  return `<div class="mem-prox"><p class="mem-prox__p">${memoriaCara("")}<span><b>¿Seguimos con ${nombre} la próxima semana?</b> ${motivo}</span></p>
+    <div class="mem-prox__bts"><button type="button" class="btn btn--primary" data-action="mem-prox" data-v="${escapeAttr(p.t)}">Sí, seguimos</button><button type="button" class="btn btn--soft" data-action="mem-prox" data-v="">Otro tema</button></div>
+    <p class="text-xs muted">Si no eliges, el lunes sale un tema al azar según lo que te gusta.</p></div>`;
 }
 
 /* -------- La tarjeta en Inicio (al abrir tu día) -------- */
@@ -257,6 +346,7 @@ function memoriaInicioHtml() {
     ${visto ? memoriaFichaHtml(x, { serie: serie && x.tema === serie.tema, dia: hoy }) : memoriaAvisoHtml(x, hoy, false)}
     ${completa ? memoriaCompletaHtml(serie) : ""}
     ${reacciono && typeof pzInicioHtml === "function" ? pzInicioHtml(hoy) : ""}
+    ${completa ? memoriaProxHtml(hoy) : ""}
   </section>`;
 }
 function memoriaRepintarInicio() {
@@ -285,6 +375,7 @@ function memoriaSemanaHtml(hoy) {
       : serie.n === 5 ? memoriaCompletaHtml(serie)
       : `<p class="text-sm soft mt-8">${finde ? "El fin de semana, una mezcla con más de lo que usas. Si te faltó un día, tócalo y ponte al día." : serie.dias.some(d => d.estado === "falta") ? "¿Te faltó un día? Tócalo y ponte al día." : `De lunes a viernes, un dato al día ${escapeHtml(st.d)}. Toca un día para volver a verlo.`}</p>`}
     ${typeof pzSemanaHtml === "function" ? pzSemanaHtml(serie, hoy) : ""}
+    ${memoriaProxHtml(hoy)}
   </div>`;
 }
 /* Tu álbum: el cuadro de cada tema (rompecabezas.js); al tocarlo, el cuadro grande, las piezas por poner y sus datos */
@@ -375,6 +466,13 @@ function memAccion(a, d, el) {
     if (typeof checkBadges === "function") setTimeout(checkBadges, 600);
     return memoriaRepintar("abre");
   }
+  if (a === "mem-prox") {
+    const p = memoriaProxInfo(STATE, todayISO()); if (!p) return;
+    const M = memoriaDatos(), t = d.v === p.t ? p.t : "";
+    M.prox[p.sig] = { t, ts: Math.max(Date.now(), ((M.prox[p.sig] || {}).ts || 0) + 1) }; M.ts = Date.now(); saveState();
+    memoriaRepintar("");
+    return toast(t ? `Listo: la próxima semana seguimos con ${memoriaTema(t).n}` : "Listo: la próxima semana, otro tema");
+  }
   if (a === "mem-reac") {
     const M = memoriaDatos(); if (!d.f || M.reac[d.f]) return;
     M.reac[d.f] = d.v === "ya" ? "ya" : "no"; M.ts = Date.now(); saveState();
@@ -428,6 +526,7 @@ function memAccion(a, d, el) {
     return;
   }
   if (a === "mem-compartir") {
+    if (typeof memoriaCompartir === "function") return memoriaCompartir(d.id, el);   // la imagen (memoria-compartir.js)
     const x = memoriaItem(d.id); if (!x) return;
     const txt = `${x.t || (x.a + " " + (x.v ? "Verdadero." : "Falso.") + " " + x.e)} (Fuente: ${x.f}) · Dato de Memoria de elefante, en Rumbo`;
     if (navigator.share) return navigator.share({ text: txt }).catch(() => {});

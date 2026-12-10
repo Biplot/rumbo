@@ -4463,6 +4463,11 @@ html[data-theme^="ruta"] .mas-mod.mas-mod--desc { background: transparent; borde
 .mem-aviso { align-content: center; }
 .mem-completa { display: grid; gap: 8px; background: var(--cian-soft); border-radius: 16px; padding: 12px 14px; }
 .mem-completa__t { display: flex; align-items: center; gap: 10px; font-size: 14.5px; }
+.mem-prox { display: grid; gap: 10px; margin-top: 12px; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; background: var(--surface); }
+.mem-prox__p { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 14.5px; line-height: 1.4; }
+.mem-prox__bts { display: flex; gap: 8px; flex-wrap: wrap; }
+.mem-prox p.text-xs { margin: 0; }
+.mem-prox.is-lista { display: block; margin: 12px 0 0; padding: 0; border: 0; background: none; font-size: 14px; color: var(--text-soft); }
 .mem-recap { display: grid; }
 .mem-recap div { display: flex; gap: 8px; font-size: 13.5px; line-height: 1.35; padding: 6px 0; border-top: 1px solid var(--line); }
 .mem-recap div:first-child { border-top: 0; }

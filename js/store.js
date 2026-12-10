@@ -1262,8 +1262,11 @@ function memoriaMerge(l, s) {
   // v160 · las piezas puestas del rompecabezas: se juntan; si las dos pusieron la misma, gana la de lugar menor (igual en los dos)
   const puestas = {}, okP = v => v && typeof v === "object" && typeof v.t === "string" && Number.isInteger(v.i) && v.i >= 0;
   [s.puestas || {}, l.puestas || {}].forEach(m => Object.entries(m).forEach(([k, v]) => { if (!okP(v)) return; const o = puestas[k]; if (!o || v.i < o.i || (v.i === o.i && v.t < o.t)) puestas[k] = { t: v.t, i: v.i }; }));
+  // v161 · lo que se eligió para cada semana («¿Seguimos?»): gana lo más nuevo (con empate, el tema menor: igual en los dos)
+  const prox = {};
+  [s.prox || {}, l.prox || {}].forEach(m => Object.entries(m).forEach(([k, v]) => { if (!v || typeof v !== "object" || typeof v.t !== "string") return; const o = prox[k], ts = +v.ts || 0; if (!o || ts > o.ts || (ts === o.ts && v.t < o.t)) prox[k] = { t: v.t, ts }; }));
   const nuevo = (l.ts || 0) >= (s.ts || 0) ? l : s;
-  return { dias, guardadas: maxPor("guardadas"), quitadas: maxPor("quitadas"), vf, reac, reportes: maxPor("reportes"), saltos: maxPor("saltos"), puestas,
+  return { dias, guardadas: maxPor("guardadas"), quitadas: maxPor("quitadas"), vf, reac, reportes: maxPor("reportes"), saltos: maxPor("saltos"), puestas, prox,
     off: Array.isArray(nuevo.off) ? nuevo.off.slice() : [], inicio: nuevo.inicio !== false, oculto: String(nuevo.oculto || ""), ts: Math.max(l.ts || 0, s.ts || 0) };
 }
 /* El jardín en dos equipos: las macetas y si se ve en Inicio, de lo elegido más nuevo; los trasplantes celebrados se juntan */

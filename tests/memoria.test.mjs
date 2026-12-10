@@ -123,19 +123,101 @@ export default async function ({ G, test, assert, clone }) {
     assert.ok(vf >= 100, "V o F en el año: " + vf);
   });
 
-  test("Videojuegos (v160): la semana del 7 de diciembre no cambia de tema; llega la semana siguiente y la rotación sigue", () => {
+  test("Videojuegos (v160): la semana del 7 de diciembre no cambia de tema y Videojuegos llega la semana siguiente", () => {
     const S = nuevo(), sinNuevo = nuevo(); sinNuevo.memoria.off = ["videojuegos"];
     const viejos = TEMAS.map(t => t.id).filter(id => id !== "videojuegos");
     const antes = l => viejos[(((Math.floor(Date.UTC(+l.slice(0, 4), +l.slice(5, 7) - 1, +l.slice(8, 10)) / 6048e5)) % 14) + 14) % 14];
     ["2026-11-30", "2026-12-07", "2026-12-09", "2026-12-11"].forEach(f => assert.equal(temaSemana(S, f), antes(G("memLunes")(f)), "como antes: " + f));
     assert.equal(temaSemana(S, "2026-12-07"), "espacio");
     assert.equal(temaSemana(S, "2026-12-14"), "videojuegos", "llega la semana siguiente");
-    assert.equal(temaSemana(S, "2026-12-21"), antes("2026-12-14"), "y sigue la rotación de siempre, una semana corrida");
-    const vistos = new Set(); for (let k = 0; k < 15; k++) vistos.add(temaSemana(S, G("memSumar")("2026-12-14", 7 * k)));
-    assert.equal(vistos.size, 15, "en 15 semanas, los 15 temas");
-    for (let k = 0; k < 30; k++) { const l = G("memSumar")("2026-12-14", 7 * k); assert.equal(temaSemana(sinNuevo, l), antes(l), "sin Videojuegos, igual que antes: " + l); }
+    assert.equal(temaSemana(sinNuevo, "2026-12-14"), antes("2026-12-14"), "sin Videojuegos, igual que antes");
     const x = elegir(S, "2026-12-14"); assert.equal(x.tema, "videojuegos"); assert.equal(elegir(S, "2026-12-15").a != null, true);
     S.memoria.saltos["2026-12-14"] = 1; assert.notEqual(temaSemana(S, "2026-12-14"), "videojuegos", "«Prefiero otro tema» también funciona");
+  });
+
+  const sumar = G("memSumar"), verSemana = (S, l) => { for (let k = 0; k < 5; k++) hoy(S, sumar(l, k)); };
+  test("tema al azar (v161): desde el 21 de diciembre, uno por semana entre tus temas, sin repetir el de la semana anterior", () => {
+    const S = nuevo(), on = new Set(TEMAS.map(t => t.id));
+    verSemana(S, "2026-12-14");
+    const t21 = temaSemana(S, "2026-12-21");
+    assert.ok(on.has(t21)); assert.notEqual(t21, "videojuegos", "no repite el de la semana anterior");
+    assert.equal(temaSemana(clone(S), "2026-12-21"), t21, "el mismo estado da el mismo tema");
+    const temas = []; let l = "2026-12-21";
+    for (let k = 0; k < 30; k++) { const t = temaSemana(S, l); verSemana(S, l); ["2026-12-23", sumar(l, 2), sumar(l, 4)].forEach(f => { if (f >= l && f <= sumar(l, 4)) assert.equal(temaSemana(S, f), t); }); temas.push(t); l = sumar(l, 7); }
+    for (let k = 1; k < temas.length; k++) assert.notEqual(temas[k], temas[k - 1], "dos semanas seguidas con " + temas[k]);
+    assert.ok(new Set(temas).size >= 10, "variedad en 30 semanas: " + new Set(temas).size);
+    const dosTemas = nuevo(); dosTemas.memoria.off = TEMAS.map(t => t.id).filter(id => id !== "espacio" && id !== "arte");
+    let prev = ""; l = "2026-12-21";
+    for (let k = 0; k < 6; k++) { const t = temaSemana(dosTemas, l); assert.ok(t === "espacio" || t === "arte"); if (prev) assert.notEqual(t, prev); prev = t; verSemana(dosTemas, l); l = sumar(l, 7); }
+  });
+
+  test("tema al azar (v161): «Sí, seguimos» repite el tema; «Otro tema» y «Prefiero otro tema» sacan otro", () => {
+    const S = nuevo(); verSemana(S, "2026-12-14"); verSemana(S, "2026-12-21");
+    const t21 = temaSemana(S, "2026-12-21");
+    assert.notEqual(temaSemana(S, "2026-12-28"), t21, "sin elegir, no se repite");
+    S.memoria.prox["2026-12-28"] = { t: t21, ts: 1 };
+    assert.equal(temaSemana(S, "2026-12-28"), t21, "«Sí, seguimos»");
+    assert.equal(elegir(S, "2026-12-28").tema, t21);
+    S.memoria.prox["2026-12-28"] = { t: "", ts: 2 };
+    const otro = temaSemana(S, "2026-12-28"); assert.notEqual(otro, t21, "«Otro tema»");
+    S.memoria.saltos["2026-12-28"] = 1; const s1 = temaSemana(S, "2026-12-28");
+    assert.ok(s1 !== otro && s1 !== t21, "«Prefiero otro tema» saca uno nuevo");
+    S.memoria.saltos["2026-12-28"] = 2; const s2 = temaSemana(S, "2026-12-28");
+    assert.ok(![otro, t21, s1].includes(s2), "y otro más, sin repetir los descartados");
+    S.memoria.off = [t21]; S.memoria.saltos = {}; S.memoria.prox["2026-12-28"] = { t: t21, ts: 3 };
+    assert.notEqual(temaSemana(S, "2026-12-28"), t21, "un tema apagado no vuelve aunque lo hayas pedido");
+  });
+
+  test("tema al azar (v161): apenas ves el primer dato, el tema de la semana queda fijo", () => {
+    const S = nuevo(); verSemana(S, "2026-12-14");
+    const t = temaSemana(S, "2026-12-21"); hoy(S, "2026-12-21");
+    TEMAS.forEach(x => { if (x.id !== t) S.memoria.guardadas[lib.datos.find(d => d.tema === x.id).id] = 1; });
+    S.memoria.off = TEMAS.map(x => x.id).filter(id => id !== t).slice(0, 6);
+    assert.equal(temaSemana(S, "2026-12-23"), t, "cambiar tus intereses a mitad de semana no lo cambia");
+    assert.equal(elegir(S, "2026-12-22").tema, t);
+  });
+
+  test("tema al azar (v161): pesan tus intereses y se saltan los temas que ya casi no tienen datos nuevos", () => {
+    const S = nuevo(), interes = G("memoriaInteres"), lunes = "2027-01-04", antesL = new Date(2027, 0, 1).getTime(), despues = new Date(2027, 0, 6).getTime();
+    const base = interes("arte", S, lunes);
+    const ar = lib.datos.filter(d => d.tema === "arte");
+    S.memoria.guardadas[ar[0].id] = antesL; S.memoria.guardadas[ar[1].id] = antesL;
+    assert.equal(interes("arte", S, lunes), base + 2, "cada guardado antes del lunes suma");
+    S.memoria.guardadas[ar[2].id] = despues;
+    assert.equal(interes("arte", S, lunes), base + 2, "lo guardado después del lunes no cambia esa semana");
+    ar.slice(3, 9).forEach(d => { S.memoria.guardadas[d.id] = antesL; });
+    assert.equal(interes("arte", S, lunes), base + 3, "hasta 3");
+    const T = nuevo(); T.memoria.off = TEMAS.map(t => t.id).filter(id => !["espacio", "arte", "comida"].includes(id));
+    lib.datos.filter(d => d.tema === "espacio").slice(0, 22).forEach((d, k) => { T.memoria.dias[sumar("2026-06-01", k)] = d.id; });
+    let l = "2026-12-21";
+    for (let k = 0; k < 8; k++) { assert.notEqual(temaSemana(T, l), "espacio", "espacio ya casi no tiene datos nuevos: " + l); verSemana(T, l); l = sumar(l, 7); }
+  });
+
+  test("«¿Seguimos?» (v161): de viernes a domingo, con las piezas que le faltan a tu cuadro; la próxima semana del 14 no se pregunta", () => {
+    const S = nuevo(), info = G("memoriaProxInfo");
+    verSemana(S, "2026-12-07");
+    assert.equal(info(S, "2026-12-11"), null, "Videojuegos ya está anunciado para el 14");
+    verSemana(S, "2026-12-14");
+    assert.equal(info(S, "2026-12-16"), null, "solo de viernes a domingo");
+    const p = info(S, "2026-12-18");
+    assert.equal(p.t, "videojuegos"); assert.equal(p.sig, "2026-12-21"); assert.equal(p.pedido, null);
+    assert.equal(p.n, 6, "5 días y la serie"); assert.equal(p.faltan, 18);
+    assert.equal(info(S, "2026-12-20").t, "videojuegos", "también el domingo");
+    S.memoria.prox["2026-12-21"] = { t: "videojuegos", ts: 5 };
+    assert.equal(info(S, "2026-12-19").pedido, "videojuegos");
+    assert.equal(info(nuevo(), "2026-12-18"), null, "sin datos esa semana, no pregunta");
+  });
+
+  test("dos equipos (v161): lo elegido para cada semana gana lo más nuevo (igual en los dos)", () => {
+    const a = nuevo(), b = clone(a);
+    a.memoria.prox["2026-12-21"] = { t: "arte", ts: 5 }; b.memoria.prox["2026-12-21"] = { t: "", ts: 9 };
+    a.memoria.prox["2026-12-28"] = { t: "comida", ts: 3 }; b.memoria.prox["2026-12-28"] = { t: "arte", ts: 3 };
+    b.memoria.prox["2027-01-04"] = { t: "chile", ts: 1 }; a.memoria.prox.malo = "x";
+    const m = merge(clone(a.memoria), clone(b.memoria)), m2 = merge(clone(b.memoria), clone(a.memoria));
+    assert.deepEqual(clone(m.prox), clone(m2.prox));
+    assert.equal(m.prox["2026-12-21"].t, ""); assert.equal(m.prox["2026-12-28"].t, "arte"); assert.equal(m.prox["2027-01-04"].t, "chile");
+    assert.ok(!("malo" in m.prox));
+    assert.ok(migrate({ memoria: { dias: {} } }).memoria.prox, "migrate agrega prox");
   });
 
   test("dos equipos (v159): reacciones (gana «no», igual en los dos), avisos de error y temas saltados", () => {

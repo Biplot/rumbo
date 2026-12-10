@@ -4,7 +4,9 @@
    «¿Verdadero o falso?» del martes del tema de la semana, «Pruébalo hoy» (un vaso de agua), las medallas y Más.
    v160 · 🧩 el rompecabezas: la pieza de hoy en Inicio después de reaccionar (se toca y vuela a su lugar), la de un día
    que te pusiste al día bajo los cinco días (se arrastra; si cae lejos, vuelve), los cuadros del álbum, los hechos del
-   tema y el cuadro completo (se celebra y da la medalla «Rompecabezas») */
+   tema y el cuadro completo (se celebra y da la medalla «Rompecabezas»).
+   v161 · 🖼️ «Compartir» un dato es una imagen (la postal con tu cuadro a medio armar; el «¿Verdadero o falso?», un Reto
+   en dos imágenes) y 🎲 el viernes, con la serie completa, «¿Seguimos con … la próxima semana?» */
 const { URL, nuevoContexto, registrar, shot } = require("./lib.cjs");
 module.exports = async ({ b, ok, errs }) => {
   const ctx = await nuevoContexto(b, { fecha: "2026-12-09T09:00:00", w: 390, h: 844 });   // miércoles
@@ -48,6 +50,17 @@ module.exports = async ({ b, ok, errs }) => {
   await p.goto(URL + "#memoria"); await p.waitForTimeout(500);
   const sec = await p.locator("#view").innerText();
   ok(/Esta semana:/.test(sec) && /1 de 5/.test(sec) && /Tu álbum · 1 de 390/.test(sec) && await p.locator("#view .mem-ficha.is-grande").count() === 1, "la sección: el dato de hoy en grande, «Esta semana: … 1 de 5» y «Tu álbum · 1 de 390»");
+  // 🖼️ v161 · «Compartir» un dato: la postal con tu cuadro a medio armar (la pieza del dato, en amarillo)
+  await p.evaluate(() => {
+    window.__comp = [];
+    Object.defineProperty(navigator, "canShare", { configurable: true, value: d => !!(d && d.files && d.files.length) });
+    Object.defineProperty(navigator, "share", { configurable: true, value: async d => { window.__comp.push((d.files || []).map(f => ({ n: f.name, t: f.type, s: f.size }))); } });
+  });
+  await p.click('#view .mem-ficha.is-grande [data-action="mem-compartir"]');
+  await p.waitForFunction(() => window.__comp.length > 0, null, { timeout: 15000 }).catch(() => {});
+  const comp1 = await p.evaluate(() => window.__comp[0] || []);
+  ok(comp1.length === 1 && comp1[0].t === "image/jpeg" && comp1[0].s > 30000 && /^rumbo-dato-/.test(comp1[0].n), "«Compartir» un dato: una imagen, la postal con tu cuadro a medio armar " + JSON.stringify(comp1));
+  ok(await p.evaluate(id => { const c = memCompPieza(memoriaItem(id), STATE); return !!c && c.n === 1 && c.k != null && !c.completo; }, id1), "la postal lleva tu cuadro con 1 de 24 piezas y la de este dato marcada");
   ok(await p.locator("#view .pz-semana .pz-tablero svg").count() === 1 && /Parte 1 de 4 · 1 de 6/.test(await p.locator("#view .pz-semana").innerText()), "bajo los cinco días, la parte de la semana del cuadro");
   ok(await p.locator("#view .mem-dia").count() === 5 && await p.locator("#view .mem-dia.is-falta").count() === 2, "cinco días; el lunes y el martes, por ponerte al día");
   await p.click('#view .mem-dia.is-falta >> nth=0'); await p.waitForTimeout(300);
@@ -140,5 +153,42 @@ module.exports = async ({ b, ok, errs }) => {
   const res = await v.locator("#mem-inicio .mem-res").innerText().catch(() => "");
   ok(/Es (verdadero|falso)\./.test(res), "al responder, tu elefante te cuenta la verdad: " + res.slice(0, 60));
   await shot(v, "memoria-vf");
+  // 🖼️ v161 · un «¿Verdadero o falso?» se comparte como Reto: dos imágenes (la pregunta y la respuesta)
+  await v.evaluate(() => {
+    window.__comp = [];
+    Object.defineProperty(navigator, "canShare", { configurable: true, value: d => !!(d && d.files && d.files.length) });
+    Object.defineProperty(navigator, "share", { configurable: true, value: async d => { window.__comp.push((d.files || []).map(f => ({ n: f.name, t: f.type, s: f.size }))); } });
+    go("memoria");
+  });
+  await v.waitForTimeout(500);
+  await v.click('#view .mem-ficha.is-grande [data-action="mem-compartir"]');
+  await v.waitForFunction(() => window.__comp.length > 0, null, { timeout: 15000 }).catch(() => {});
+  const comp2 = await v.evaluate(() => window.__comp[0] || []);
+  ok(comp2.length === 2 && comp2.every(f => f.t === "image/jpeg" && f.s > 30000), "«Compartir» un «¿Verdadero o falso?»: el Reto en dos imágenes " + JSON.stringify(comp2));
   await c3.close();
+
+  // 7) 🎲 v161 · el viernes, con la serie completa: «¿Seguimos con Videojuegos la próxima semana?» (te faltan piezas)
+  const c4 = await nuevoContexto(b, { fecha: "2026-12-18T09:00:00", w: 390, h: 844 });   // viernes
+  const s = await c4.newPage(); s.on("pageerror", e => errs.push(e.message));
+  await registrar(s, "memoria-prox@test.cl");
+  await s.evaluate(() => memoriaCargar());
+  await s.evaluate(() => {
+    STATE.gamif.equipped.ele.nombre = "Tito";
+    const M = STATE.memoria, hoy = todayISO(), lunes = agLunes(hoy), lib = MEMORIA_LIB;
+    const datos = lib.datos.filter(d => d.tema === "videojuegos");
+    for (let k = 0; k < 5; k++) { const f = agSumar(lunes, k); M.dias[f] = datos[k].id; M.reac[f] = "no"; M.puestas[f] = { t: "videojuegos", i: k }; }
+    STATE.ritual.dias[hoy] = { hecho: true, mision: "Algo", abiertoTs: Date.now(), ts: 1 };
+    saveState(); go("inicio");
+  });
+  await s.waitForSelector("#mem-inicio .mem-prox", { timeout: 5000 }).catch(() => {});
+  const px = await s.locator("#mem-inicio .mem-prox").innerText().catch(() => "");
+  ok(/¿Seguimos con Videojuegos la próxima semana\?/.test(px) && /Te faltan 18 piezas para tu cuadro\./.test(px), "el viernes, con la serie completa: «¿Seguimos con Videojuegos la próxima semana? Te faltan 18 piezas…» " + JSON.stringify(px.slice(0, 120)));
+  await shot(s, "memoria-seguimos");
+  await s.click('#mem-inicio .mem-prox [data-action="mem-prox"][data-v="videojuegos"]'); await s.waitForTimeout(300);
+  ok(await s.evaluate(() => (STATE.memoria.prox["2026-12-21"] || {}).t) === "videojuegos" && /La próxima semana seguimos con Videojuegos/.test(await s.locator("#mem-inicio").innerText()), "«Sí, seguimos»: queda anotado y Tito lo confirma");
+  ok(await s.evaluate(() => memoriaSemanaTema(STATE, "2026-12-21")) === "videojuegos", "el lunes siguiente, la semana es de Videojuegos");
+  await s.click('#mem-inicio .mem-prox [data-action="mem-prox"][data-v=""]'); await s.waitForTimeout(300);
+  ok(await s.evaluate(() => STATE.memoria.prox["2026-12-21"].t) === "" && await s.evaluate(() => memoriaSemanaTema(STATE, "2026-12-21")) !== "videojuegos", "«Mejor otro tema»: el lunes sale otro tema, al azar");
+  ok(await s.evaluate(() => document.documentElement.scrollWidth) <= 390, "«¿Seguimos?» cabe en el celular");
+  await c4.close();
 };

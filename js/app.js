@@ -176,7 +176,7 @@ function procesarAtajo() {
 }
 
 /* -------- Introducción (recorrido) para usuarios nuevos; se puede volver a ver -------- */
-const INTRO_VERSION = 87;          // sube cuando haya novedades que mostrar a usuarios existentes (ver NOVEDADES)
+const INTRO_VERSION = 88;          // sube cuando haya novedades que mostrar a usuarios existentes (ver NOVEDADES)
 let ONB_STEP = 0;
 let ONB_MODE = "nuevo";           // nuevo (termina en el formulario) | repetir (termina en "Listo")
 let ONB_ACTIVE = false;
@@ -564,6 +564,11 @@ const NOVEDADES = {
   ],
   69: [
     ["🦉", "El colegio en invierno", "Una biblioteca nueva en la Tienda: un colegio de magia con nieve en las ventanas y la chimenea encendida. Un búho con bufanda trae cada libro que terminas y, en tu meta, se encienden las luces y el pino."],
+  ],
+  88: [
+    ["🖼️", "Comparte un dato como imagen", "En Memoria de elefante, «Compartir» ahora arma una postal con el dato y tu cuadro tal como va, a medio armar, con la pieza de ese dato en amarillo. Las preguntas se comparten como un reto: primero la pregunta, después la respuesta."],
+    ["🎲", "El tema de la semana, al azar", "Desde el lunes 21 de diciembre, el tema de cada semana sale al azar, con más chance para lo que te gusta y nunca el mismo dos semanas seguidas. Y el lunes todavía puedes pedir otro."],
+    ["🧩", "¿Seguimos?", "El viernes, al completar la serie, Tito te pregunta si la próxima semana siguen con el mismo tema y cuántas piezas te faltan para tu cuadro. Si no eliges, sale otro al azar."],
   ],
   87: [
     ["🧩", "Cada dato, una pieza", "En Memoria de elefante, cada dato o pregunta de lunes a viernes es una pieza de un rompecabezas; con la serie completa, la sexta. Arrástrala a su lugar o tócala. Una semana arma una parte del cuadro y cada parte te revela un hecho de la historia del tema. Cuenta lo que viste desde el lunes 7 de diciembre."],

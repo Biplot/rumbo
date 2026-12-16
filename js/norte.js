@@ -362,6 +362,7 @@ function norteAbrirCompleto(p, S, iso, d, creadoTs, now) {
     const ex = vivas().find(t => norteMisma(t.txt, sapo));
     if (ex) { ex.esSapo = true; ex.ambito = ambito; delete ex.bocadoSugerido; ex.ts = now; }
     else crear(sapo, ambito, "nb" + p.id + "0", true);   // el mismo id que espera «hoy» (notifier/norte.mjs)
+    if (typeof vincularBocadoTarea === "function") vivas().filter(t => t.esSapo).forEach(t => vincularBocadoTarea(S, t));   // 🍪 bocados.js
   }
   const vistos = new Set([norteNorm(sapo)]);
   (Array.isArray(d.tareas_nuevas) ? d.tareas_nuevas : []).slice(0, 15).forEach((x, k) => {

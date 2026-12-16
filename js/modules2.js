@@ -150,6 +150,7 @@ function openRitualModal(op) {
         <input class="input" id="r-sapo" value="${escapeAttr(sapoDefault)}" placeholder="La que más mueve la aguja hoy" oninput="ritualCapHint()">
         ${STATE.settings.aperturaSimple ? `<div class="text-xs mt-8 soft">¿Cómo te comes un elefante? Un bocado a la vez: haz esta primero y lo demás pesa menos.${typeof glosa === "function" ? " " + glosa("bocado", "¿Por qué «bocado»?") : ""}</div>` : ""}
         ${sugerido ? `<div class="text-xs mt-8" style="color:var(--coral)">↪ Ayer no alcanzaste tu primer bocado; te lo dejé como sugerencia.</div>` : ""}
+        ${typeof aperturaBocadosHtml === "function" ? aperturaBocadosHtml(sapoDefault) : ""}
         <div class="mt-8">${elAmbito("r-sapo-amb", bocadoAmb, { label: "Tu primer bocado: ¿profesional o personal?" })}</div>
       </div>
       <div class="grid grid-2" style="gap:10px">
@@ -193,6 +194,7 @@ function openAperturaUnCampo({ op, r, misionDefault, misionDeSemana, bocadoAmb, 
       <div class="text-xs mt-8 soft">Empieza por aquí: es tu misión y tu primer bocado.${glosaB}</div>
       ${misionDeSemana ? `<div class="text-xs mt-8 hl-cian">↳ Viene de la prioridad que dejaste para hoy en tu semana</div>` : ""}
       ${!r.hecho && typeof aperturaRecientesHtml === "function" ? aperturaRecientesHtml(misionDefault) : ""}
+      ${typeof aperturaBocadosHtml === "function" ? aperturaBocadosHtml(misionDefault) : ""}
       <input type="hidden" id="r-sapo" value="${escapeAttr(misionDefault)}"><input type="hidden" id="r-sapo-amb" value="${bocadoAmb}"></div>
     <div class="field"><label for="r-nueva">¿Algo más para hoy? <span class="text-xs muted">(opcional)</span></label>
       <div class="apert-tareas" id="r-lista">${filas.map(f => aperturaFilaHtml(f.t, f.a)).join("")}</div>
@@ -272,6 +274,9 @@ function ritualCapHint() {
 }
 function saveRitual() {
   const iso = todayISO();
+  // 🍪 «¿Muy grande? Pártela en bocados» (bocados.js): lo escrito arriba es la tarea grande y su primer paso, tu primer bocado
+  const partir = typeof aperturaPartirLeer === "function" ? aperturaPartirLeer() : null;
+  if (partir && partir.error) return toast(partir.error, true);
   const prev = STATE.ritual.dias[iso];
   const yaHecho = prev && prev.hecho;
   const pilar = document.getElementById("r-pilar").value;
@@ -288,8 +293,12 @@ function saveRitual() {
   if (!yaHecho) STATE.ritual.dias[iso].abiertoTs = Date.now();   // a qué hora abriste el día (descubrimientos)
   // Tareas del día → registro diario (hoy). Se empareja por texto para conservar id,
   // estado e historia; solo se marca `ts` si la tarea cambió (no pisar otro dispositivo).
-  const sapoTxt = val("r-sapo");
+  let sapoTxt = val("r-sapo");
   const sapoAmb = STATE.ritual.dias[iso].sapoAmbito;
+  if (partir && partir.filas) {
+    const p = crearPartida(STATE, { txt: sapoTxt, ambito: sapoAmb, bocados: partir.filas, desde: "apertura" });
+    if (p) { sapoTxt = p.bocados[0].txt; STATE.ritual.dias[iso].sapo = sapoTxt; }
+  }
   const leer = id => document.getElementById(id).value.split("\n").map(s => s.trim()).filter(Boolean);
   const vivas = tareasDelDia(iso).filter(t => ["pendiente", "hecha"].includes(estadoTarea(t)));
   const porTxt = txt => vivas.find(t => t.txt === txt);
@@ -316,6 +325,8 @@ function saveRitual() {
   }));
   // Las tareas de hoy que se quitaron de los cuadros se borran; las que vienen de otros días se quedan
   vivas.filter(t => !vistos.has(t.txt) && !(t.migraciones > 0) && !t.bocadoSugerido).forEach(borrarTarea);
+  // 🍪 la que tiene el texto de un bocado pendiente queda enlazada a su tarea partida
+  if (typeof vincularBocadoTarea === "function") tareasDelDia(iso).forEach(t => vincularBocadoTarea(STATE, t));
 
   if (!yaHecho) {
     if (pilar) STATE.ritual.pilares[pilar] = (STATE.ritual.pilares[pilar] || 0) + 1;

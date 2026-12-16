@@ -176,7 +176,7 @@ function procesarAtajo() {
 }
 
 /* -------- Introducción (recorrido) para usuarios nuevos; se puede volver a ver -------- */
-const INTRO_VERSION = 88;          // sube cuando haya novedades que mostrar a usuarios existentes (ver NOVEDADES)
+const INTRO_VERSION = 89;          // sube cuando haya novedades que mostrar a usuarios existentes (ver NOVEDADES)
 let ONB_STEP = 0;
 let ONB_MODE = "nuevo";           // nuevo (termina en el formulario) | repetir (termina en "Listo")
 let ONB_ACTIVE = false;
@@ -564,6 +564,11 @@ const NOVEDADES = {
   ],
   69: [
     ["🦉", "El colegio en invierno", "Una biblioteca nueva en la Tienda: un colegio de magia con nieve en las ventanas y la chimenea encendida. Un búho con bufanda trae cada libro que terminas y, en tu meta, se encienden las luces y el pino."],
+  ],
+  89: [
+    ["🍪", "Parte una tarea grande en bocados", "¿Una tarea que pesa, como armar tu CRM? Tócala y elige «Pártela en bocados», o hazlo al abrir tu día: escribe pasos chicos (el primero puede ser una pregunta). Cada día, el que sigue te espera como sugerencia para tu primer bocado. Es opcional: lo demás sigue igual."],
+    ["🐘", "¿La partimos?", "Si una tarea ya va en su tercera postergación, tu elefante te ofrece partirla. Y en Inicio ves tus tareas partidas con su avance: «Bocado 2 de 6»."],
+    ["✨", "El mordisco", "Al completar tu primer bocado, el logo de Rumbo recibe tres mordiscos: un bocado a la vez. Elige otra en Ajustes › Apariencia («Migas en la tarjeta» o ninguna) y en la Tienda hay dos más: «El check que despega» y «Tito y la galleta»."],
   ],
   88: [
     ["🖼️", "Comparte un dato como imagen", "En Memoria de elefante, «Compartir» ahora arma una postal con el dato y tu cuadro tal como va, a medio armar, con la pieza de ese dato en amarillo. Las preguntas se comparten como un reto: primero la pregunta, después la respuesta."],
@@ -1271,6 +1276,7 @@ function onClick(e) {
   if (a.startsWith("alc-")) { alcAccion(a, d, el); return; }       // 🐷 tus alcancías (alcancias.js)
   if (a.startsWith("deu-")) { deuAccion(a, d); return; }       // 💳 tus deudas (deudas.js)
   if (a.startsWith("mem-")) { memAccion(a, d, el); return; }   // 🐘 Memoria de elefante (memoria.js)
+  if (a.startsWith("boc-") && typeof bocAccion === "function") { bocAccion(a, d, el); return; }   // 🍪 partir en bocados (bocados.js)
   if (a.startsWith("des-")) { deseosAccion(a, d); return; }        // 💎 tus deseos (deseos.js)
   if (a.startsWith("jar-")) { jardinAccion(a, d, el); return; }    // 🌱 tu jardín (jardin.js)
   if (a.startsWith("dsc-")) { descansoAccion(a, d, el); return; }   // 🛋 días de descanso y vacaciones (descansos.js)
@@ -1582,7 +1588,8 @@ function onClick(e) {
       const hecha = estadoTarea(t) !== "hecha";
       marcarTarea(t, hecha ? "hecha" : "pendiente", hecha ? { hechaTs: Date.now() } : null);
       hecha ? registrarMovimiento("tarea:" + t.id, 15, 15, "Tarea") : anularMovimiento("tarea:" + t.id);
-      if (hecha) { alCompletarTarea(t); vibrar(t.esSapo ? [12, 50, 18] : 10); }   // sonido y celebraciones de la Tienda
+      const bo = typeof bocadoAlMarcar === "function" ? bocadoAlMarcar(STATE, t, hecha) : null;   // 🍪 su bocado, si es de una tarea partida
+      if (hecha) { alCompletarTarea(t, bo, a); vibrar(t.esSapo ? [12, 50, 18] : 10); }   // sonido, la animación del primer bocado y celebraciones de la Tienda
       saveState(); rerender(); break;
     }
     case "tarea-editar": openEditarTarea(d.fecha, d.id); break;
@@ -2106,7 +2113,7 @@ function renderDayHero() {
 
   // 2) Primer bocado (con la hora en que lo diste)
   const p2 = paso(bocadoHecho ? "hecho" : abierto ? "actual" : "pend", "bocado",
-    `<span class="ruta__eti">${BOCADO.corto}</span><span class="ruta__t${bocadoTxt ? "" : " ruta__t--vacio"}">${bocadoTxt ? escapeHtml(bocadoTxt) : abierto ? "Sin primer bocado hoy" : "Lo eliges al abrir tu día"}</span>`,
+    `<span class="ruta__eti">${BOCADO.corto}</span><span class="ruta__t${bocadoTxt ? "" : " ruta__t--vacio"}">${bocadoTxt ? escapeHtml(bocadoTxt) : abierto ? "Sin primer bocado hoy" : "Lo eliges al abrir tu día"}</span>${tb && typeof bocadoRutaHtml === "function" ? bocadoRutaHtml(tb) : ""}`,
     bocadoHecho && tb && tb.hechaTs ? horaCorta(tb.hechaTs) : "",
     tb && abierto ? `<button class="btn ${bocadoHecho ? "btn--soft" : "btn--cian"} ruta__hecho" data-action="bocado-hecho" data-fecha="${iso}" data-id="${tb.id}" aria-pressed="${bocadoHecho}" aria-label="${bocadoHecho ? "Desmarcar tu primer bocado" : "Marcar tu primer bocado como hecho"}">${bocadoHecho ? iconoLinea("hecho", 16) + "Hecho" : "Hecho"}</button>` : "", true);
 
@@ -2314,6 +2321,7 @@ function renderInicio() {
     ${renderBandejaPendientes()}
     ${tareasHoy.length ? (bocado ? tareaRowHtml(bocado, hoyISO, { sinSub: true }) : "") + grupo("pro") + grupo("per")
     : '<div class="empty" style="padding:14px">Sin tareas para hoy. Defínelas en tu ritual de apertura.</div>'}
+    ${typeof partidasInicioHtml === "function" ? partidasInicioHtml() : ""}
     <div class="row mt-8">${ambitoPicker("inicio-amb", "per")}<input class="input" id="inicio-tarea" placeholder="Nueva tarea..." enterkeyhint="done" style="padding:9px 11px" onkeydown="if (event.key === 'Enter') { event.preventDefault(); this.nextElementSibling.click(); }">
       <button class="btn btn--cian" data-action="tarea-add" data-fecha="${hoyISO}" data-input="inicio-tarea" data-amb="inicio-amb" style="padding:9px 12px">+</button></div>
     ${pieTareas}

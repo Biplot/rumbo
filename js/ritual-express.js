@@ -41,6 +41,8 @@ function aplicarAperturaExpress(S, iso, { sapo, ambito, energia }) {
     const ex = vivas.find(t => t.txt === sapo);
     if (ex) { ex.esSapo = true; ex.ambito = ambito; delete ex.bocadoSugerido; ex.ts = now; }
     else nuevaTarea(S, iso, { txt: sapo, ambito, esSapo: true });
+    // 🍪 si es el bocado que sigue de una tarea partida, queda enlazado (bocados.js)
+    if (typeof vincularBocadoTarea === "function") tareasDelDia(iso, S).filter(t => t.esSapo).forEach(t => vincularBocadoTarea(S, t));
   }
   return nuevo;
 }

@@ -62,6 +62,7 @@ function nuevaTarea(S, iso, p) {
   if (p.esSapo) t.esSapo = true;
   if (p.bocadoSugerido) t.bocadoSugerido = true;
   if (p.prioridad) t.prioridad = p.prioridad;
+  if (p.partidaId && p.bocadoId) { t.partidaId = p.partidaId; t.bocadoId = p.bocadoId; }   // 🍪 bocado de una tarea partida (bocados.js)
   agendaDia(S, iso).push(t);
   return t;
 }
@@ -87,6 +88,7 @@ function moverTarea(S, t, desde, hacia, tipo, op) {
     txt: op.txt || t.txt, ambito: t.ambito, origen: t.origen || t.id, creada: t.creada || desde,
     migraciones: (t.migraciones || 0) + (postergada ? 1 : 0),
     bocadoSugerido: !!(op.comoBocado || (t.esSapo && postergada)), prioridad: t.prioridad,
+    partidaId: op.txt ? "" : t.partidaId, bocadoId: op.txt ? "" : t.bocadoId,   // un paso más chico ya no es el mismo bocado
   });
 }
 /* Deshace un movimiento si la copia sigue intacta (pendiente) */
@@ -284,7 +286,10 @@ function tareaRowHtml(t, iso, op) {
   const e = estadoTarea(t);
   const viva = e === "pendiente" || e === "hecha";
   const hecha = e === "hecha";
-  const meta = (viva ? "" : `<span class="chip chip--sig">${signoTarea(t)}</span>`) + chipMigraciones(t);
+  // 🍪 el bocado de una tarea partida, o «¿La partimos?» en una postergada 3 veces o más (bocados.js)
+  const boc = t.partidaId && typeof bocadoChipHtml === "function" ? bocadoChipHtml(t)
+    : e === "pendiente" && (t.migraciones || 0) >= CRONICA && typeof partirChipHtml === "function" ? partirChipHtml(t, iso) : "";
+  const meta = (viva ? "" : `<span class="chip chip--sig">${signoTarea(t)}</span>`) + chipMigraciones(t) + boc;
   const marca = viva
     ? `<span class="check ${hecha ? "is-on" : ""}" data-action="tarea-toggle" data-fecha="${iso}" data-id="${t.id}" role="checkbox" tabindex="0" aria-checked="${hecha}" aria-label="${hecha ? "Desmarcar" : "Marcar como hecha"}: ${escapeAttr(t.txt)}">${hecha ? "✓" : ""}</span>`
     : `<span class="sig" aria-label="${ESTADOS_TAREA[e].label}">${ESTADOS_TAREA[e].sig}</span>`;
@@ -404,7 +409,8 @@ function aplicarTriage(S, decisiones, cfg) {
     } else if (d.v === "delegar") { marcarTarea(t, "delegada", { delegadaA: d.quien }); n.delegadas++; }
     else if (d.v === "soltar") { marcarTarea(t, "soltada"); n.soltadas++; }
     else if (d.v === "hecha") {
-      marcarTarea(t, "hecha"); n.hechas++;
+      marcarTarea(t, "hecha", { hechaTs: Date.now() }); n.hechas++;
+      if (typeof bocadoAlMarcar === "function") bocadoAlMarcar(S, t, true);   // 🍪 su bocado, si es de una tarea partida
       if (typeof registrarMovimiento === "function") registrarMovimiento("tarea:" + t.id, 15, 15, "Tarea", true);
     }
   });
@@ -458,7 +464,8 @@ function openEditarTarea(iso, id) {
   openModal("Editar tarea", `
     <div class="field"><input class="input" id="te-txt" value="${escapeAttr(t.txt)}" data-fecha="${iso}" data-id="${id}"
       onkeydown="if(event.key==='Enter'){event.preventDefault();guardarEditarTarea()}"></div>
-    <button class="btn btn--primary btn-block" data-action="tarea-editar-save">Guardar</button>`);
+    <button class="btn btn--primary btn-block" data-action="tarea-editar-save">Guardar</button>
+    ${typeof partirEnEditarHtml === "function" ? partirEnEditarHtml(t, iso) : ""}`);
   const el = document.getElementById("te-txt"); if (el) { el.focus(); el.select(); }
 }
 /* Nueva tarea para hoy en una ventana (el atajo «Nueva tarea» del ícono) */
@@ -520,6 +527,7 @@ function openPosponerTarea(iso, id) {
   openModal("Posponer tarea", `
     <div id="posponer-triage" data-base="${base}">${triageHtml([{ t, iso }], { mover, base, min: base, moverLabel: iso > hoy ? "Día siguiente" : null })}</div>
     <p class="text-xs muted mt-8">${iso > hoy ? "Moverla antes de su día es replanificar: no cuenta como postergación." : "Moverla cuenta como postergación en tus métricas."}</p>
+    ${typeof partirEnPosponerHtml === "function" ? partirEnPosponerHtml(t, iso) : ""}
     <button class="btn btn--primary btn-block mt-16" data-action="posponer-save">Guardar</button>`);
 }
 function guardarPosponer() {

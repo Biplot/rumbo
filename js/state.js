@@ -160,6 +160,9 @@ function defaultState() {
     // el rompecabezas), prox { lunes: { t, ts } } (v161, «¿Seguimos?»: t "" es otro tema), off (temas apagados),
     // inicio (la tarjeta en Inicio), oculto (fecha en que la cerraste) y ts
     memoria: { dias: {}, guardadas: {}, quitadas: {}, vf: {}, reac: {}, reportes: {}, saltos: {}, puestas: {}, prox: {}, off: [], inicio: true, oculto: "", ts: 0 },
+    // 🍪 tus tareas partidas en bocados (bocados.js, v162): lista: [{ id, txt, ambito, desde, creada, bocados: [{ id, txt,
+    // tipo ("paso" | "pregunta"), resp, hecho (ts | 0), hts, ts, borrado? }], hecha, ts }], borradas: [ids] y ts
+    partidas: { lista: [], borradas: [], ts: 0 },
     // tu jardín (jardin.js): macetas (los hábitos que elegiste formar, hasta 3), inicio (se ve en Inicio),
     // raices: { idHábito: "YYYY-MM-DD" } (el día que se celebró que echó raíces) y ts (de lo que elegiste). El estilo, en gamif.equipped.jardin
     jardin: { macetas: [], inicio: true, raices: {}, ts: 0 },
@@ -283,6 +286,8 @@ function migrate(s) {
   if (!s.memoria || typeof s.memoria !== "object") s.memoria = { dias: {}, guardadas: {}, quitadas: {}, vf: {}, reac: {}, reportes: {}, saltos: {}, puestas: {}, prox: {}, off: [], inicio: true, oculto: "", ts: 0 };   // v157 · Memoria de elefante
   ["dias", "guardadas", "quitadas", "vf", "reac", "reportes", "saltos", "puestas", "prox"].forEach(k => { if (!s.memoria[k] || typeof s.memoria[k] !== "object" || Array.isArray(s.memoria[k])) s.memoria[k] = {}; });
   if (!Array.isArray(s.memoria.off)) s.memoria.off = [];
+  if (!s.partidas || typeof s.partidas !== "object" || !Array.isArray(s.partidas.lista)) s.partidas = { lista: [], borradas: [], ts: 0 };   // v162 · partir en bocados
+  if (!Array.isArray(s.partidas.borradas)) s.partidas.borradas = [];
   if (!s.jardin || typeof s.jardin !== "object") s.jardin = { macetas: [], inicio: true, raices: {}, ts: 0 };   // v115 · tu jardín
   if (!Array.isArray(s.jardin.macetas)) s.jardin.macetas = [];
   if (!s.jardin.raices || typeof s.jardin.raices !== "object") s.jardin.raices = {};
@@ -414,6 +419,8 @@ function migrate(s) {
         fin: l.fin || "",
       }));
   }
+  // 🍪 v162 · las tareas enlazadas a un bocado que se hicieron por otro camino (otro equipo, «La hice») marcan su bocado
+  if (typeof reconciliarPartidas === "function" && s.agenda) { try { reconciliarPartidas(s); } catch (e) {} }
 
   return s;
 }

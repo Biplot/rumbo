@@ -10,6 +10,9 @@ const COSMETICOS = [
   { id: "cel-fuegos", grupo: "celebra", icon: "🎆", nombre: "Fuegos artificiales", costo: 500, key: "celebra", cuando: "al cerrar el mes" },
   { id: "cel-estrellas", grupo: "celebra", icon: "🌟", nombre: "Lluvia de estrellas", costo: 400, key: "celebra", cuando: "al completar tu primer bocado" },
   { id: "cel-elefante", grupo: "celebra", icon: "🐘", nombre: "Elefante que cruza", costo: 400, key: "celebra", cuando: "al domar una tarea postergada" },
+  // 🍪 v162 · La animación al completar tu primer bocado (bocados.js): «El mordisco» y «Migas en la tarjeta» son gratis (Apariencia)
+  { id: "boc-despega", grupo: "bocado", icon: "🍪", nombre: "El check que despega", costo: 300, key: "bocado", value: "despega", animado: true, cuando: "al completar tu primer bocado: del check sale la flecha de Rumbo y vuela hacia arriba, dejando un rastro de migas" },
+  { id: "boc-tito", grupo: "bocado", icon: "🐘", nombre: "Tito y la galleta", costo: 500, key: "bocado", value: "tito", animado: true, cuando: "al completar tu primer bocado: Tito asoma con una galleta, le pega un mordisco y te guiña un ojo" },
   // Estilos de check (uno a la vez)
   { id: "chk-rebote", grupo: "check", icon: "✅", nombre: "Check con rebote", costo: 250, key: "check", value: "rebote" },
   { id: "chk-mano", grupo: "check", icon: "✍️", nombre: "Tachado a mano", costo: 250, key: "check", value: "mano" },
@@ -100,7 +103,7 @@ function equipCosmetico(it) {
   const eq = eqCos();
   if (it.key === "celebra") eq.celebraOff = eq.celebraOff.includes(it.id) ? eq.celebraOff.filter(x => x !== it.id) : eq.celebraOff.concat(it.id);
   else if (it.key === "sonidos") { eq.sonidos = eq.sonidos === false; if (eq.sonidos) sonar("check"); }
-  else if (it.key === "marco" || it.key === "check" || it.key === "agua" || it.key === "sabor" || it.key === "moneda" || it.key === "jardin" || it.key === "biblioteca" || it.key === "rueda") eq[it.key] = eq[it.key] === it.value ? null : it.value;
+  else if (it.key === "marco" || it.key === "check" || it.key === "agua" || it.key === "sabor" || it.key === "moneda" || it.key === "jardin" || it.key === "biblioteca" || it.key === "rueda" || it.key === "bocado") eq[it.key] = eq[it.key] === it.value ? null : it.value;
 }
 
 /* Aplica marco y estilo de check (se llama desde applyCosmetics) */
@@ -118,11 +121,13 @@ function marcoClase() {
 /* -------- Al completar una tarea: sonido y celebraciones -------- */
 let ULTIMO_CHECK = null;
 function checkReciente(id) { return ULTIMO_CHECK && ULTIMO_CHECK.id === id && Date.now() - ULTIMO_CHECK.ts < 1500; }
-function alCompletarTarea(t) {
+/* bo: el bocado de una tarea partida (bocadoAlMarcar), si lo es · desde: la acción que la marcó (para ubicar la animación) */
+function alCompletarTarea(t, bo, desde) {
   ULTIMO_CHECK = { id: t.id, ts: Date.now() };
   sonar("check");
-  if (t.esSapo) celebrar("bocado");
+  if (t.esSapo) { if (typeof animarBocado === "function") animarBocado(t, bo, { desde }); celebrar("bocado"); }   // 🍪 la animación elegida y, encima, la Lluvia de estrellas
   else if ((t.migraciones || 0) >= 3) celebrar("domada");
+  if (bo && typeof bocadoAvisar === "function") bocadoAvisar(bo, t);
 }
 /* evento: "mes" | "bocado" | "domada" | "enfoque" */
 function celebrar(evento) {
@@ -208,6 +213,7 @@ function cosmeticoCard(it) {
   else if (it.key === "acuario") pie = `<div class="chip chip--cian mt-8" style="display:inline-block">✓ Lo ves en Salud y en tu cierre de mes</div>`;
   else if (it.key === "bidon") pie = `<button class="btn btn--cian btn-block" data-action="agua-bd-nuevo">💧 Armar un bidón</button>`;
   else if (it.key === "alcancia") pie = `<div class="chip chip--cian mt-8" style="display:inline-block">✓ Elígelo al crear o editar una alcancía (Finanzas)</div>`;
+  else if (it.key === "bocado" && activo) pie = `<div class="chip chip--cian mt-8" style="display:inline-block">✓ La ves al completar tu primer bocado · cámbiala en Apariencia</div>`;
   else if (it.key === "foco" || it.key === "foco-sonido") pie = `<button class="btn btn--cian btn-block" data-action="foco-abrir">✓ Elígelo al enfocarte · Enfocarme ahora</button>`;
   else pie = `<button class="btn ${activo ? "btn--soft" : "btn--cian"} btn-block" data-action="cos-equip" data-id="${it.id}">${activo ? (it.key === "celebra" || it.key === "sonidos" ? "✓ Activo — apagar" : "✓ Equipado — quitar") : (it.key === "celebra" || it.key === "sonidos" ? "Activar" : "Equipar")}</button>`;
   const vista = it.key === "marco" ? `<div class="account__avatar marco marco--${it.value}" style="margin:0 auto 8px">${typeof avatarActualHtml === "function" ? avatarActualHtml((((STATE.profile && STATE.profile.name) || "R").trim()[0] || "R").toUpperCase()) : escapeHtml(((STATE.profile && STATE.profile.name) || "R").trim()[0] || "R").toUpperCase()}</div>`
@@ -221,6 +227,7 @@ function cosmeticoCard(it) {
     ${it.key === "biblioteca" && typeof bibMuestraHtml === "function" ? `<div class="bib-muestra">${bibMuestraHtml(it)}</div>` : ""}
     ${it.key === "rueda" && typeof ruedaMuestraHtml === "function" ? `<div class="rd-muestra">${ruedaMuestraHtml(it)}</div>` : ""}
     ${(it.key === "foco" || it.key === "foco-sonido") && typeof focoMuestraHtml === "function" ? `<div class="fo-muestra-c">${focoMuestraHtml(it)}</div>` : ""}
+    ${it.key === "bocado" ? `<button type="button" class="btn btn--soft btn-block" data-action="boc-ver" data-v="${it.value}" style="margin-bottom:10px">▶ Ver la animación</button>` : ""}
     <div class="row" style="gap:10px">${it.key === "marco" ? "" : vista}
       <div style="flex:1;min-width:0"><div class="card__title" style="font-size:14px">${it.nombre}${it.animado ? ' <span class="chip">animado</span>' : ""}</div>
         <div class="text-xs muted">${owned ? "Desbloqueado" : it.rango ? "Por rango" : it.costo + " ⭐"}${it.cuando ? " · " + it.cuando : ""}</div></div></div>

@@ -4555,3 +4555,121 @@ html[data-theme^="ruta"] .mas-mod.mas-mod--desc { background: transparent; borde
 @keyframes pzBrilla { 0% { filter: brightness(1); } 30% { filter: brightness(1.35); } 100% { filter: brightness(1); } }
 @keyframes pzFalla { 0%, 100% { stroke-width: 2.4; } 30% { stroke-width: 6; } }
 @keyframes pzChispa { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) rotate(260deg); opacity: 0; } }
+
+/* ============================================================
+   🍪 v162 · Partir en bocados y las animaciones del primer bocado (bocados.js)
+   ============================================================ */
+.chip--boc { font-size: 12px; padding: 2px 8px; background: var(--coral-soft); color: var(--coral); font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+.chip--partir { font: inherit; font-size: 12px; padding: 2px 9px; background: var(--surface); border: 1px dashed var(--coral); color: var(--coral); font-weight: 700; cursor: pointer; }
+.chip--partir:hover { background: var(--coral-soft); }
+.ruta__boc { display: block; color: var(--coral); font-weight: 600; font-size: 12.5px; margin-top: 2px; }
+/* Inicio: tus tareas partidas */
+.partidas { margin-top: 6px; }
+.partida-fila { display: grid; gap: 3px; width: 100%; text-align: left; font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 9px 11px; margin-bottom: 6px; cursor: pointer; }
+.partida-fila:hover { border-color: var(--coral); }
+.partida-fila__cab { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.partida-fila__cab b { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.partida-fila__n { font-size: 12px; font-weight: 700; color: var(--coral); white-space: nowrap; }
+.partida-fila small { font-size: 12.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.partida-pts { display: inline-flex; gap: 3px; flex: none; }
+.partida-pts i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #F4AE3D; }
+.partida-pts i.is-on { background: #F4AE3D; }
+/* El editor de bocados */
+.pt-lista { display: grid; gap: 6px; }
+.pt-fila { display: flex; align-items: center; gap: 6px; }
+.pt-n { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--coral-soft); color: var(--coral); }
+.pt-fila.is-hecho .pt-n { background: var(--cian); color: var(--on-cian); }
+.pt-in { flex: 1; min-width: 0; padding: 9px 11px; }
+.pt-tipo { flex: none; font: inherit; font-size: 12px; font-weight: 700; padding: 6px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text-soft); cursor: pointer; }
+.pt-tipo[aria-pressed="true"] { background: var(--cian-soft); border-color: var(--cian); color: var(--cian); }
+.pt-quitar { flex: none; }
+.pt-aviso { margin-bottom: 10px; }
+.apert-bocados { margin-top: 2px; }
+.apert-boc { border-color: var(--coral); color: var(--coral); background: var(--coral-soft); font-weight: 600; }
+.apert-partir { margin-top: 8px; padding: 10px; border: 1px dashed var(--coral); border-radius: var(--r-sm); background: var(--surface); display: grid; gap: 8px; }
+.apert-partir[hidden] { display: none; }
+/* El detalle de una tarea partida */
+.pd-lista { display: grid; gap: 6px; }
+.pd-b { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); }
+.pd-b .check { margin-top: 1px; flex: none; }
+.pd-b__m { flex: 1; min-width: 0; }
+.pd-b__t { font-size: 14px; line-height: 1.4; }
+.pd-b.is-hecho .pd-b__t { color: var(--text-muted); }
+.pd-b.is-hecho .pd-b__tx { text-decoration: line-through; }
+.boc-ofrece { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--coral-soft); }
+.boc-ofrece__ele { font-size: 26px; line-height: 1; }
+/* Apariencia: qué animación ves */
+.boc-ops { display: grid; gap: 8px; }
+.boc-op { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--line); border-radius: var(--r-sm); background: var(--surface); padding: 4px 8px 4px 4px; }
+.boc-op.is-on { border-color: var(--cian); background: var(--cian-soft); }
+.boc-op__el { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font: inherit; color: var(--text); text-align: left; background: none; border: 0; padding: 6px; cursor: pointer; }
+.boc-op__ico { flex: none; width: 38px; height: 38px; display: grid; place-items: center; font-size: 26px; color: var(--text-muted); }
+.boc-op__ico svg { width: 34px; height: 34px; }
+.boc-op__tx { display: grid; gap: 2px; min-width: 0; }
+.boc-op__tx b { font-size: 14px; }
+.boc-op__tx small { font-size: 12.5px; color: var(--text-muted); line-height: 1.35; }
+.boc-op__ver { flex: none; }
+
+/* Las animaciones (z-index bajo la Lluvia de estrellas, que se suma encima) */
+.boc-fx { position: fixed; z-index: 9999; pointer-events: none; }
+.boc-fx--mordisco { inset: 0; pointer-events: auto; cursor: pointer; display: grid; place-items: center; align-content: center; padding: 24px; background: rgba(16, 22, 61, .9); color: #fff; text-align: center; animation: bocCapa 2.1s both; }
+.boc-fx--mordisco.is-quieto { animation-duration: 1.5s; }
+.boc-capa { display: grid; justify-items: center; gap: 12px; }
+.boc-fx--mordisco .boc-logo { width: 112px; height: 112px; overflow: visible; }
+.boc-lema { display: block; font-family: var(--font-display); font-size: 20px; font-weight: 800; line-height: 1.3; }
+.boc-lema small { display: block; font-family: var(--font-body); font-size: 14px; font-weight: 700; color: #F4AE3D; margin-top: 4px; }
+.boc-fx--mordisco .boc-lema { animation: bocSube .35s 1s both; }
+.boc-fx.is-quieto .boc-lema { animation: none; }
+.boc-logo.is-anim .boc-disco { transform-box: fill-box; transform-origin: center; transform: scale(.4); opacity: 0; animation: bocAparece .35s .05s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+.boc-logo.is-anim .boc-mord { transform-box: fill-box; transform-origin: center; transform: scale(0); }
+.boc-logo.is-anim .m1 { animation: bocMuerde .18s .32s ease-out forwards; }
+.boc-logo.is-anim .m2 { animation: bocMuerde .18s .45s ease-out forwards; }
+.boc-logo.is-anim .m3 { animation: bocMuerde .18s .58s ease-out forwards; }
+.boc-logo.is-anim .boc-miga { opacity: 0; animation: bocMiga .55s var(--d) ease-out forwards; }
+.boc-logo.is-anim .boc-fl { stroke-dasharray: 40; stroke-dashoffset: 40; animation: bocTraza .3s .72s ease-out forwards; }
+.boc-logo.is-anim .boc-punto { transform-box: fill-box; transform-origin: center; transform: scale(0); animation: bocAparece .3s .95s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+@keyframes bocCapa { 0% { opacity: 0; } 8% { opacity: 1; } 84% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes bocSube { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes bocAparece { to { transform: scale(1); opacity: 1; } }
+@keyframes bocMuerde { to { transform: scale(1); } }
+@keyframes bocTraza { to { stroke-dashoffset: 0; } }
+@keyframes bocMiga { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+/* Migas en la tarjeta: encima de la tarjeta, sin tapar nada */
+.boc-fx--migas { overflow: visible; }
+.boc-galleta-c { position: absolute; right: 10px; top: 50%; width: 36px; height: 36px; margin-top: -18px; animation: bocGalleta 1.6s both; }
+.boc-galleta { width: 100%; height: 100%; overflow: visible; display: block; }
+.boc-caida i { position: absolute; right: 22px; top: 50%; width: 5px; height: 5px; border-radius: 2px; background: #E8A23A; opacity: 0; animation: bocCae .9s var(--d) ease-in both; }
+.boc-fx--migas .boc-lema { position: absolute; right: 8px; top: calc(100% + 6px); font-size: 13px; padding: 4px 10px; border-radius: 999px; background: #161A2E; color: #fff; white-space: nowrap; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; animation: bocPildora 1.6s both; }
+.boc-fx--migas .boc-lema small, .boc-fx--despega .boc-lema small { display: inline; font-size: 12px; margin: 0 0 0 6px; }
+@keyframes bocGalleta { 0% { opacity: 0; transform: scale(.4); } 10% { opacity: 1; transform: scale(1.1); } 18% { transform: scale(1); } 82% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes bocCae { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--x), 70px) rotate(200deg); } }
+@keyframes bocPildora { 0%, 12% { opacity: 0; transform: translateY(-4px); } 22% { opacity: 1; transform: none; } 84% { opacity: 1; } 100% { opacity: 0; } }
+.boc-flash { animation: bocFlash .7s .1s; }
+@keyframes bocFlash { 40% { background-color: rgba(244, 174, 61, .35); } }
+/* El check que despega */
+.boc-fx--despega { inset: 0; }
+.boc-vuelo { position: fixed; width: 26px; height: 26px; margin: -13px 0 0 -13px; opacity: 0; animation: bocVuela .7s .1s cubic-bezier(.5, 0, .6, 1) both; }
+.boc-vuelo svg { width: 100%; height: 100%; display: block; }
+@keyframes bocVuela { 0% { opacity: 0; transform: translate(0, 0) rotate(var(--ang)) scale(.5); } 15% { opacity: 1; transform: translate(0, 0) rotate(var(--ang)) scale(1.15); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--ang)) scale(.6); } }
+.boc-rastro i { position: fixed; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #F4AE3D; opacity: 0; animation: bocRastro .7s var(--d) both; }
+@keyframes bocRastro { 0% { opacity: 0; transform: scale(0); } 30% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.4); } }
+.boc-meta { position: fixed; width: 34px; height: 34px; margin: -17px 0 0 -17px; animation: bocMeta 1.6s both; }
+.boc-meta svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 4px 10px rgba(16, 22, 61, .35)); }
+@keyframes bocMeta { 0%, 40% { opacity: 0; transform: scale(.5); } 52% { opacity: 1; transform: scale(1.3); } 62% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
+.boc-fx--despega .boc-lema { position: fixed; font-size: 13px; padding: 4px 10px; border-radius: 999px; background: #3949C9; color: #fff; white-space: nowrap; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; animation: bocPildora 1.6s both; }
+.boc-fx--despega .boc-lema small { color: #FFD98A; }
+.boc-latido { animation: bocLatido .5s .62s both; }
+@keyframes bocLatido { 50% { transform: scale(1.4); } }
+/* Tito y la galleta */
+.boc-fx--tito { inset: auto 0 0 auto; width: min(360px, 100vw); height: 230px; pointer-events: auto; cursor: pointer; overflow: hidden; }
+.boc-escena { position: absolute; inset: 0; }
+.boc-tito { position: absolute; right: 8px; bottom: calc(env(safe-area-inset-bottom, 0px) - 4px); width: 160px; overflow: visible; transform: translateY(105%); animation: bocAsoma 2.7s .1s both; }
+@keyframes bocAsoma { 0% { transform: translateY(105%); } 14% { transform: translateY(0); } 86% { transform: translateY(0); } 100% { transform: translateY(105%); } }
+.boc-guino { transform-box: fill-box; transform-origin: center; animation: bocGuino .3s 1.4s; }
+@keyframes bocGuino { 50% { transform: scaleY(.1); } }
+.boc-tmiga { opacity: 0; animation: bocCae2 .8s var(--d) ease-in both; }
+@keyframes bocCae2 { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(var(--x), 40px); } }
+.boc-globo { position: absolute; right: 136px; bottom: calc(env(safe-area-inset-bottom, 0px) + 104px); max-width: 200px; background: #fff; color: #161A2E; border: 2px solid #161A2E; border-radius: 14px 14px 4px 14px; padding: 6px 10px; font-weight: 800; font-size: 14px; line-height: 1.3; transform-origin: bottom right; animation: bocGlobo 2.7s .1s both; }
+.boc-globo small { display: block; font-size: 12px; font-weight: 700; color: #9A5800; }
+@keyframes bocGlobo { 0%, 35% { opacity: 0; transform: scale(.6); } 42% { opacity: 1; transform: scale(1); } 86% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .boc-flash, .boc-latido { animation: none; } }

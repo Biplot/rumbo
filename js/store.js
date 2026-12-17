@@ -1405,6 +1405,7 @@ function mergeStates(server, local) {
   if (local.deseos || server.deseos) out.deseos = deseosMerge(local.deseos, server.deseos);
   if (local.deudas || server.deudas) out.deudas = deudasMerge(local.deudas, server.deudas);
   if (local.memoria || server.memoria) out.memoria = memoriaMerge(local.memoria, server.memoria);
+  if ((local.partidas || server.partidas) && typeof partidasMerge === "function") out.partidas = partidasMerge(local.partidas, server.partidas);   // 🍪 bocados.js
   if (local.jardin || server.jardin) out.jardin = jardinMerge(local.jardin, server.jardin);
   if (local.biblio || server.biblio) out.biblio = JSON.parse(JSON.stringify(server.biblio && (!local.biblio || (server.biblio.ts || 0) > (local.biblio.ts || 0)) ? server.biblio : local.biblio));   // 📚 la repisa: el ajuste más nuevo
 

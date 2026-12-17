@@ -130,6 +130,7 @@ function renderApariencia() {
   return `
   <p class="text-sm muted" style="margin-bottom:16px">Cómo se ve Rumbo con lo que ya tienes. Lo nuevo está en <a href="#recompensas">Recompensas › Tienda</a>.</p>
   <section class="tienda-sec"><div class="section-title">Tema</div><div class="fam-cards">${fams.map(temaFamiliaHtml).join("")}</div></section>
+  ${typeof bocadoAparienciaHtml === "function" ? bocadoAparienciaHtml() : ""}
   ${resto || `<div class="card mt-16"><div class="empty">Los títulos, marcos, íconos y efectos que compres en la Tienda aparecen aquí para usarlos.</div></div>`}`;
 }
 

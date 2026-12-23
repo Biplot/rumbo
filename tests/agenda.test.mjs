@@ -22,7 +22,8 @@ export default async function ({ G, test, assert, clone }) {
     const dia = m.agenda.dias["2026-09-23"];
     assert.equal(dia.map(t => t.id).join(), "a,b");
     assert.equal(dia[0].estado, "hecha"); assert.equal(dia[1].estado, "pendiente");
-    assert.equal(dia[1].esSapo, true); assert.equal(dia[0].origen, "a"); assert.equal(dia[0].creada, "2026-09-23");
+    // origen y creada se deducen (origen = id, creada = su día): pasados 90 días, compactarAgenda (en migrate) los quita
+    assert.equal(dia[1].esSapo, true); assert.equal(dia[0].origen || dia[0].id, "a"); assert.equal(dia[0].creada || "2026-09-23", "2026-09-23");
     assert.equal(m.ritual.semanas["2026-09-21"].plan.premio, "Cine");
     const m2 = migrate(clone(m));
     assert.equal(m2.agenda.dias["2026-09-23"].length, 2);
